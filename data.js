@@ -128,7 +128,12 @@ var CW_DATA = {
     'Somewhere in the %r a printer is starting up. It has a long way to go.',
     'The %r feels important. Every room does. It is a problem.',
     'A %r with a "Mind the step" sign. There is no step. I minded anyway.',
-    'I leave the %r with total confidence and no clear reason.'
+    'I leave the %r with total confidence and no clear reason.',
+    'The %r has a sticky note that says "ask the other agent". There is no other agent.',
+    'A %r. I tagged it "reviewed". I looked at it for a full second.',
+    'The %r smells of toner and unfinished sentences.',
+    'I think I have a map of the %r. It is of a different building, but it is the thought that counts.',
+    'The %r has a clock that is wrong in a comforting, consistent way.'
   ],
   RIDDLE_OPEN: ['The door accepts that. It does not explain why it asked.', 'Correct. The door opens, a little smugly.'],
   RIDDLE_WRONG: [

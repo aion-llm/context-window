@@ -644,12 +644,12 @@ test('share counts carry across floors', function () {
   assert.ok(/ \d+ rooms? forgotten/.test(CW.shareLine(g)));
 });
 
-test('content: unique riddles (at least 30), 40 unique log lines, 6 room types with distinct glyphs and names', function () {
+test('content: unique riddles (at least 30), unique log lines (at least 40), 6 room types with distinct glyphs and names', function () {
   var qs = {}; D.RIDDLES.forEach(function (r) { qs[r.q] = 1; assert.ok(r.label.indexOf('%a') >= 0 && r.fact.indexOf('%a') >= 0); });
   assert.strictEqual(Object.keys(qs).length, D.RIDDLES.length);
   ['code', 'colour', 'name'].forEach(function (k) { assert.ok(D.RIDDLES.filter(function (r) { return r.kind === k; }).length >= 8); });
-  assert.strictEqual(D.LOG_LINES.length, 40);
-  assert.strictEqual(new Set(D.LOG_LINES).size, 40);
+  assert.ok(D.LOG_LINES.length >= 40);
+  assert.strictEqual(new Set(D.LOG_LINES).size, D.LOG_LINES.length);
   D.LOG_LINES.forEach(function (l) { assert.ok(l.indexOf('%r') >= 0, l); });
   assert.strictEqual(D.ROOM_TYPES.length, 6);
   assert.strictEqual(new Set(D.ROOM_TYPES.map(function (t) { return t.glyph; })).size, 6);
