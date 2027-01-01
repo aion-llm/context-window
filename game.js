@@ -13,6 +13,28 @@
   var best = 0;
   try { best = CW.bestFloor(localStorage.getItem(CW.BEST_KEY), null); } catch (err) { best = 0; }
 
+  function todayUtc() { return new Date().toISOString().slice(0, 10); }
+  var share = document.getElementById('share');
+  var shareText = document.getElementById('shareText');
+  function todayUtc() { return new Date().toISOString().slice(0, 10); } // the only clock read: passed into pure logic
+  function dailyNumber() { return CW.dailySeed(todayUtc()); }
+  function copyShare() {
+    var line = shareText.textContent;
+    function fallback() {
+      var r = document.createRange();
+      r.selectNodeContents(shareText);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      say(ok ? CWData.COPIED : CWData.COPY_SELECTED);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(line).then(function () { say(CWData.COPIED); }, fallback);
+    } else fallback();
+  }
+  document.getElementById('copy').addEventListener('click', copyShare);
   function newSeed() { return seedParam >= 0 ? seedParam : Math.floor(Math.random() * 1e6); }
   function saveBest() {
     best = CW.bestFloor(String(best), state);
@@ -27,6 +49,7 @@
     screenMode = 'play';
     riddle = null; mem = null;
     footer.textContent = CWData.LEGEND_PLAY;
+    share.hidden = true;
     document.querySelector('.title').textContent = 'agent@context-window: ~/floor-1';
     draw();
     say((state.notes.some(function (n) { return n !== null; }) ? CWData.NOTES_LOG : 'I have read the task and fully understood it. Arrows or WASD to move.'));
@@ -36,12 +59,15 @@
     hud.textContent = 'best floor ' + best;
     screen.textContent = CWData.TITLE_ART + '\n\n' + CWData.START_TEXT;
     footer.textContent = CWData.LEGEND_START;
+    share.hidden = true;
   }
   function showEnded() {
     screenMode = 'ended';
     saveBest();
     hud.textContent = 'session ended | floor ' + state.floorNo + ' | best floor ' + best;
     screen.textContent = (state.won ? CWData.WIN_SCREEN : CWData.ENDED_SCREEN) + '\n\n' + notesText(state.memory) + '\n\nBest floor so far: ' + best + '.';
+    shareText.textContent = CW.shareLine(state);
+    share.hidden = false;
     footer.textContent = CWData.LEGEND_ENDED;
     say(state.won ? CWData.WIN : CWData.ENDED_LOG);
   }
@@ -153,10 +179,13 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (screenMode === 'start') {
       if (e.key === '1') { e.preventDefault(); begin(newSeed(), null); }
+      if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), null); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }
       return;
     }
     if (screenMode === 'ended') {
       if (e.key === '1') { e.preventDefault(); begin(newSeed(), state); }
+      if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), state); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }
+      if (e.key === 'c' || e.key === 'C') { e.preventDefault(); copyShare(); }
       return;
     }
     if (state.dead || state.won) {
