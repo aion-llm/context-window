@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>context-window</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="window" aria-label="context-window game">
+  <header class="titlebar">
+    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="title">agent@context-window: ~/floor-1</span>
+  </header>
+  <pre id="screen" class="screen" aria-hidden="true">Booting agent...
+I remember everything. (I do not.)</pre>
+  <div id="log" class="log" aria-live="polite"></div>
+  <footer class="status">arrows / WASD move &middot; m memory &middot; c compact</footer>
+</main>
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
