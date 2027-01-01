@@ -51,7 +51,7 @@ nearest unvisited room, take the key and the task fragment, copy facts into
 memory when a riddle door is closed, then walk to DEPLOY; it cannot tell a
 mimic from a real item) and prints the win rate and average floor reached. With
 mimics per floor at 1, 1, 1, 2, 3 and one heart back on every DEPLOY it wins
-34.5% of 200 runs (31.5% over 1000), reaching floor 5 on average, which is the
+32.0% of 200 runs (32.1% over 1000), reaching floor 5 on average, which is the
 target of roughly 25 to 40 percent for a careful player. Wrong riddle answers
 cost tokens only, so riddles are about time, not patience. `node test.js`
 fails if the bot's win rate leaves that band.
