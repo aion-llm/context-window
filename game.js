@@ -41,11 +41,14 @@
     }).join('  ') + (mem ? (mem.slot === null
       ? '  | MEMORY OPEN: press 1-3 for a slot, m or Esc to close'
       : '  | slot ' + (mem.slot + 1) + ': press the number of an entry to write it (overwriting costs a turn)') : '');
-    hud.textContent = 'floor 1 | tokens ' + state.tokens + ' | turn ' + state.turns +
+    var hearts = '';
+    for (var h = 0; h < CW.HEARTS; h++) hearts += h < state.hearts ? '\u2665' : '\u2661';
+    hud.textContent = 'floor 1 | patience ' + hearts + ' ' + state.hearts + '/' + CW.HEARTS + ' | tokens ' + state.tokens + ' | turn ' + state.turns +
       ' | window ' + held + '/' + state.windowSize + ' rooms | forgotten ' + CW.forgotten(state).length;
   }
   function pickupText(got) {
     return got.map(function (it) {
+      if (it.kind === 'mimic') return ' ' + CW.pick(CWData.MIMIC, state.seed, state.turns).split('%k').join(it.looks === 'key' ? 'key' : 'note') + (state.dead ? ' ' + CWData.DEAD : '');
       if (it.kind === 'fact') return ' ' + it.text + ' I will obviously remember this. (Noted as: ' + it.label + '.)';
       var lines = CWData.PICKUP[it.kind];
       return ' ' + lines[state.turns % lines.length].replace('%l', it.label);
@@ -54,7 +57,7 @@
   function say(text) { log.textContent = text; }
 
   function step(dir) {
-    if (state.won) return;
+    if (state.won || state.dead) return;
     var before = CW.forgotten(state).length;
     var res = CW.move(state, dir);
     if (!res.moved && res.reason === 'riddle') {

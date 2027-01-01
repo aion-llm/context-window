@@ -480,4 +480,43 @@ test('wrong-answer lines: 6+ variants, deterministic per seed and turn', functio
   assert.ok(Object.keys(seen).length >= 6);
 });
 
+test('mimics are deterministic per seed and never replace the only key', function () {
+  for (var seed = 1; seed <= 60; seed++) {
+    var a = riddleGame(seed), b = riddleGame(seed);
+    assert.deepStrictEqual(a.items, b.items);
+    var mim = a.items.filter(function (i) { return i.kind === 'mimic'; });
+    assert.ok(mim.length >= 1);
+    assert.strictEqual(a.items.filter(function (i) { return i.kind === 'key'; }).length, 1);
+    var rooms = {};
+    a.items.forEach(function (i) { assert.ok(!rooms[i.room], 'one thing per room'); rooms[i.room] = true; });
+    mim.forEach(function (m) { assert.ok(m.room !== a.floor.start && m.room !== a.floor.exit); });
+  }
+});
+
+test('a mimic costs a heart and zero hearts ends the run', function () {
+  var g = riddleGame(5), mims = g.items.filter(function (i) { return i.kind === 'mimic'; });
+  assert.strictEqual(g.hearts, 3);
+  mims.slice(0, 1).forEach(function (m) { g.pos = m.room; var got = CW.pickUp(g); assert.strictEqual(got[0].kind, 'mimic'); });
+  assert.strictEqual(g.hearts, 2);
+  assert.strictEqual(g.inventory.length, 0);
+  assert.strictEqual(g.dead, false);
+  var g2 = riddleGame(5); g2.hearts = 1;
+  var m2 = g2.items.filter(function (i) { return i.kind === 'mimic'; })[0];
+  g2.pos = m2.room; CW.pickUp(g2);
+  assert.strictEqual(g2.hearts, 0);
+  assert.strictEqual(g2.dead, true);
+  assert.strictEqual(CW.move(g2, 'n').reason, 'dead');
+});
+
+test('a mimic looks like the real thing until its real twin room is remembered', function () {
+  var g = riddleGame(5);
+  var real = g.items.filter(function (i) { return i.kind === 'key'; })[0];
+  // Once the real key is taken and its room is in the window, it shows as capital K.
+  g.pos = real.room; g.history.push(real.room); CW.pickUp(g);
+  g.pos = g.floor.start; g.history.push(g.floor.start);
+  assert.ok(CW.renderView(g).indexOf('K') >= 0);
+  for (var i = 0; i < g.windowSize; i++) g.history.push(g.floor.start);
+  assert.ok(CW.renderView(g).indexOf('K') < 0, 'forgotten: no real cue');
+});
+
 console.log(passed + ' tests passed');

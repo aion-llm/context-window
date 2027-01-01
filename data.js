@@ -6,6 +6,13 @@ var CW_DATA = {
     coin: ['A coin. I will not lose track of this, statistically.', 'Coin acquired. Budget concerns resolved.'],
     fragment: ['Got a piece of the task (%l). It fits the rest, I assume.', 'Picked up %l. I remember the rest of the task fine.']
   },
+  MIMIC: [
+    'It was not a %k. It was a mimic wearing a %k costume. -1 heart.',
+    'The %k bit me. I am told this is called hallucinating. -1 heart.',
+    'A confident %k, a confident mistake. It was a mimic. -1 heart.',
+    'I was sure that %k was real. It had teeth. -1 heart.'
+  ],
+  DEAD: 'Out of patience. The run ends here. Reload for a fresh session.',
   LOCKED: ['The exit is locked. I had a key for this. Somewhere.', 'Locked. I planned for that. The plan is in a room I no longer remember.'],
   KIND_NAME: { key: 'key', note: 'note', coin: 'coin', fragment: 'task fragment' }
 ,

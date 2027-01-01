@@ -143,7 +143,8 @@
 
   // ---- Items: a key, notes, coins, a task fragment ----
 
-  var ITEM_GLYPH = { key: 'k', note: 'n', coin: '$', fragment: 'f', fact: '!' };
+  var ITEM_GLYPH = { key: 'k', note: 'n', coin: '$', fragment: 'f', fact: '!', mimic: 'x' };
+  var HEARTS = 3;
   var COLOURS = ['red', 'blue', 'green', 'grey', 'violet'];
 
   // Scatter items over rooms other than the start (deterministic per seed).
@@ -169,6 +170,28 @@
     return items;
   }
 
+  // Mimics: decoys that look like a key or a note. They sit in rooms with nothing else
+  // (never the start or the exit), so the only real key is never replaced. Appended to
+  // `items` after the real ones; deterministic per seed.
+  function placeMimics(seed, floor, items, count) {
+    count = count === undefined ? 2 : count;
+    var rand = rng((seed * 69069 + 3) >>> 0);
+    var used = {};
+    items.forEach(function (it) { used[it.room] = true; });
+    var pool = floor.rooms.map(function (r) { return r.id; }).filter(function (id) {
+      return id !== floor.start && id !== floor.exit && !used[id];
+    });
+    shuffle(pool, rand);
+    var out = [];
+    for (var i = 0; i < count && i < pool.length; i++) {
+      var looks = i % 2 === 0 ? 'key' : 'note';
+      var label = looks === 'key' ? COLOURS[Math.floor(rand() * COLOURS.length)] + ' key' : 'door code ' + (100 + Math.floor(rand() * 900));
+      out.push({ kind: 'mimic', looks: looks, label: label, room: pool[i], taken: false });
+    }
+    out.forEach(function (m) { items.push(m); });
+    return out;
+  }
+
   // The inventory you can still read: entries whose room is in the window.
   function inventory(state) {
     var inWindow = remembered(state);
@@ -181,6 +204,12 @@
     state.items.forEach(function (it) {
       if (!it.taken && it.room === state.pos) {
         it.taken = true;
+        if (it.kind === 'mimic') {
+          state.hearts--;
+          if (state.hearts <= 0) state.dead = true;
+          got.push(it);
+          return;
+        }
         state.inventory.push({ kind: it.kind, label: it.label, room: it.room });
         if (it.kind === 'key') state.hasKey = true;
         if (it.kind === 'coin') state.coins++;
@@ -387,6 +416,7 @@
     var floor = generateFloor(seed, opts);
     var items = placeItems(seed, floor);
     var doors = placeRiddleDoors(seed, floor, items, opts.riddles, opts.pools, opts.riddleDoors);
+    placeMimics(seed, floor, items, opts.mimics);
     return {
       seed: seed,
       floor: floor,
@@ -403,6 +433,8 @@
       summaries: [],
       compactUsed: false,
       coins: 0,
+      hearts: HEARTS,
+      dead: false,
       won: false
     };
   }
@@ -411,6 +443,7 @@
   function move(state, dir) {
     var d = DIRS[dir];
     var room = state.floor.rooms[state.pos];
+    if (state.dead) return { moved: false, reason: 'dead', cost: 0 };
     if (!d || !room.doors[dir]) return { moved: false, reason: 'wall', cost: 0 };
     var id = (room.y + d.dy) * state.floor.width + (room.x + d.dx);
     var door = doorBetween(state, state.pos, id);
@@ -445,13 +478,34 @@
   }
 
   function itemGlyph(state, id) {
-    // A remembered room shows what you noted there (key beats the rest).
+    // A remembered room shows what you noted there (key beats the rest). A real key or
+    // note shows in capitals: that cue exists only while its room is remembered (this is
+    // only called for rooms in the window). A mimic that bit you shows as x.
     var best = '';
     state.inventory.forEach(function (e) {
       if (e.room === id && (!best || e.kind === 'key')) best = e.kind;
     });
-    return best ? ITEM_GLYPH[best] : '';
-    return '';
+    if (best === 'key' || best === 'note') return ITEM_GLYPH[best].toUpperCase();
+    if (best) return ITEM_GLYPH[best];
+    return state.items.some(function (it) { return it.kind === 'mimic' && it.taken && it.room === id; }) ? ITEM_GLYPH.mimic : '';
+  }
+
+  // What you can glimpse through an open door next to you: a key-like or note-like thing
+  // (real or mimic, lower case, identical). Nothing else shows in rooms you have not entered.
+  function glimpse(state, id) {
+    var here = state.floor.rooms[state.pos];
+    var adj = false;
+    DIR_KEYS.forEach(function (k) {
+      if (here.doors[k] && (here.y + DIRS[k].dy) * state.floor.width + here.x + DIRS[k].dx === id) adj = true;
+    });
+    if (!adj) return '';
+    var g = '';
+    state.items.forEach(function (it) {
+      if (it.taken || it.room !== id) return;
+      var look = it.kind === 'mimic' ? it.looks : it.kind;
+      if (look === 'key' || look === 'note') g = ITEM_GLYPH[look];
+    });
+    return g;
   }
 
   // What the agent sees: '@' here, '>' a remembered exit, '#' a remembered
@@ -471,6 +525,7 @@
         if (r.id === state.pos) ch = '@';
         else if (inWindow[r.id]) ch = r.id === floor.exit ? '>' : itemGlyph(state, r.id) || '#';
         else if (been[r.id]) ch = '?';
+        else ch = glimpse(state, r.id) || ' ';
         var known = inWindow[r.id];
         var east = known && r.doors.e ? '-' : ' ';
         var south = known && r.doors.s ? '|' : ' ';
@@ -488,7 +543,7 @@
 
   var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
-    placeItems: placeItems, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
+    placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,
     pick: pick, forgetDoors: forgetDoors, compact: compact, summarize: summarize, COMPACT_COST: COMPACT_COST, COMPACT_ROOMS: COMPACT_ROOMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
