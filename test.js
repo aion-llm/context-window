@@ -322,8 +322,8 @@ test('memory slots persist across forgetting; invalid writes change nothing', fu
 var D = require('./data.js');
 function riddleGame(seed) { return CW.newGame(seed, { riddles: D.RIDDLES, pools: D.POOLS }); }
 
-test('there are 30 riddles, each with a known kind', function () {
-  assert.strictEqual(D.RIDDLES.length, 30);
+test('there are at least 30 riddles, each with a known kind', function () {
+  assert.ok(D.RIDDLES.length >= 30);
   D.RIDDLES.forEach(function (r) {
     assert.ok(r.kind === 'code' || D.POOLS[r.kind].length >= 4);
     assert.ok(r.q && r.label.indexOf('%a') >= 0 && r.fact.indexOf('%a') >= 0);
@@ -644,9 +644,9 @@ test('share counts carry across floors', function () {
   assert.ok(/ \d+ rooms? forgotten/.test(CW.shareLine(g)));
 });
 
-test('content: 30 unique riddles, 40 unique log lines, 6 room types with distinct glyphs and names', function () {
+test('content: unique riddles (at least 30), 40 unique log lines, 6 room types with distinct glyphs and names', function () {
   var qs = {}; D.RIDDLES.forEach(function (r) { qs[r.q] = 1; assert.ok(r.label.indexOf('%a') >= 0 && r.fact.indexOf('%a') >= 0); });
-  assert.strictEqual(Object.keys(qs).length, 30);
+  assert.strictEqual(Object.keys(qs).length, D.RIDDLES.length);
   ['code', 'colour', 'name'].forEach(function (k) { assert.ok(D.RIDDLES.filter(function (r) { return r.kind === k; }).length >= 8); });
   assert.strictEqual(D.LOG_LINES.length, 40);
   assert.strictEqual(new Set(D.LOG_LINES).size, 40);

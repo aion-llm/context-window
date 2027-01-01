@@ -71,7 +71,12 @@ var CW_DATA = {
     { kind: 'name', q: 'The door asks for the name of the intern who fixed the build once.', label: 'the build fixer was %a', fact: 'A gold star on the wall: "%a fixed the build. Nobody asked how." The star is slightly crooked.' },
     { kind: 'name', q: 'Door: "Name the goldfish in the lobby tank."', label: 'the goldfish is %a', fact: 'A goldfish called %a circles the lobby tank. Its nameplate says "Senior Goldfish".' },
     { kind: 'name', q: 'The door asks who signed the suspiciously cheerful memo.', label: 'the memo was signed %a', fact: 'A memo says "Exciting changes ahead! - %a". Under it, someone drew a small, tired cloud.' },
-    { kind: 'name', q: 'The door asks for the name on the parking space nobody uses.', label: 'the parking space was %a', fact: 'A sign above an empty space says "Reserved: %a". Moss has signed it too.' }
+    { kind: 'name', q: 'The door asks for the name on the parking space nobody uses.', label: 'the parking space was %a', fact: 'A sign above an empty space says "Reserved: %a". Moss has signed it too.' },
+    { kind: 'code', q: 'The door asks for the room number on the fire-drill map.', label: 'fire-drill room %a', fact: 'A fire-drill map is pinned up. A red dot says "you are here" and, in pen, "room %a, probably".' },
+    { kind: 'code', q: 'Keypad. It wants the PIN from the ticket on the bulletin board.', label: 'board PIN %a', fact: 'A bulletin board ticket reads "PIN %a, expires soon". It does not say which soon.' },
+    { kind: 'colour', q: 'The door asks what colour the lanyard on the hook was.', label: 'the lanyard was %a', fact: 'A %a lanyard hangs on a hook. Its badge photo is of a different lanyard.' },
+    { kind: 'colour', q: 'The door asks what colour the recycling bin was.', label: 'the bin was %a', fact: 'A %a recycling bin sits by the wall. Everything in it is, spiritually, trash.' },
+    { kind: 'name', q: 'The door asks who is on the birthday cake.', label: 'the cake said %a', fact: 'A cake in the fridge says "Happy birthday %a". It has one slice missing and no suspects.' }
   ],
   // Six kinds of room. The glyph replaces '#' on the map for a room you still remember.
   ROOM_TYPES: [
