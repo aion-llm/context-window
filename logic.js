@@ -212,6 +212,7 @@
         }
         state.inventory.push({ kind: it.kind, label: it.label, room: it.room });
         if (it.kind === 'key') state.hasKey = true;
+        if (it.kind === 'fragment') state.hasFragment = true;
         if (it.kind === 'coin') state.coins++;
         got.push(it);
       }
@@ -411,20 +412,33 @@
     return closed;
   }
 
-  function newGame(seed, opts) {
+  // Floors: the window shrinks on deeper floors; a floor has more rooms; win after floor 5.
+  var WINDOWS = [12, 10, 8, 7, 6];
+  var MAX_FLOOR = 5;
+  function windowFor(floorNo) { return WINDOWS[Math.min(Math.max(floorNo, 1), MAX_FLOOR) - 1]; }
+  function floorSeed(seed, floorNo) { return (seed + (floorNo - 1) * 1000003) >>> 0; }
+
+  function newGame(baseSeed, opts) {
     opts = opts || {};
-    var floor = generateFloor(seed, opts);
+    var floorNo = opts.floor || 1;
+    var seed = floorSeed(baseSeed, floorNo);
+    var gen = { width: opts.width || 5 + floorNo, height: opts.height || 5 + (floorNo >> 1), loops: opts.loops };
+    var floor = generateFloor(seed, gen);
     var items = placeItems(seed, floor);
-    var doors = placeRiddleDoors(seed, floor, items, opts.riddles, opts.pools, opts.riddleDoors);
-    placeMimics(seed, floor, items, opts.mimics);
+    var doors = placeRiddleDoors(seed, floor, items, opts.riddles, opts.pools, opts.riddleDoors === undefined ? (floorNo >= 3 ? 3 : 2) : opts.riddleDoors);
+    placeMimics(seed, floor, items, opts.mimics === undefined ? 1 + floorNo : opts.mimics);
     return {
+      baseSeed: baseSeed,
+      floorNo: floorNo,
+      opts: opts,
+      hasFragment: false,
       seed: seed,
       floor: floor,
       pos: floor.start,
       tokens: roomCost(seed, floor.start),
       turns: 0,
       history: [floor.start], // every room entered, oldest first
-      windowSize: opts.windowSize || 12,
+      windowSize: opts.windowSize || windowFor(floorNo),
       items: items,
       riddleDoors: doors,
       inventory: [],
@@ -437,6 +451,19 @@
       dead: false,
       won: false
     };
+  }
+
+  // Take the DEPLOY portal: a fresh floor. Memory slots, hearts, coins, tokens and turns
+  // carry over; the key, fragment, notes, doors and summaries do not.
+  function descend(state) {
+    var next = newGame(state.baseSeed, Object.assign({}, state.opts, { floor: state.floorNo + 1, windowSize: undefined }));
+    next.tokens += state.tokens;
+    next.turns = state.turns + 1;
+    next.memory = state.memory;
+    next.hearts = state.hearts;
+    next.coins = state.coins;
+    Object.keys(next).forEach(function (k) { state[k] = next[k]; });
+    return state;
   }
 
   // Try to walk one step. Returns { moved, reason, cost }. Mutates state.
@@ -454,9 +481,14 @@
     state.tokens += cost;
     state.turns++;
     state.history.push(id);
-    if (id === state.floor.exit) state.won = true;
     var got = pickUp(state);
-    return { moved: true, id: id, cost: cost, got: got, doorsForgotten: forgetDoors(state) };
+    var res = { moved: true, id: id, cost: cost, got: got, doorsForgotten: forgetDoors(state) };
+    if (id === state.floor.exit) {
+      if (!state.hasFragment) res.portal = 'fragment'; // key is in hand, the task is not
+      else if (state.floorNo >= MAX_FLOOR) { state.won = true; res.portal = 'won'; }
+      else { descend(state); res.portal = 'down'; res.floorNo = state.floorNo; }
+    }
+    return res;
   }
 
   // Rooms currently held in the context window: the last `windowSize` entries.
@@ -545,7 +577,7 @@
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,
-    pick: pick, forgetDoors: forgetDoors, compact: compact, summarize: summarize, COMPACT_COST: COMPACT_COST, COMPACT_ROOMS: COMPACT_ROOMS };
+    pick: pick, descend: descend, windowFor: windowFor, WINDOWS: WINDOWS, MAX_FLOOR: MAX_FLOOR, forgetDoors: forgetDoors, compact: compact, summarize: summarize, COMPACT_COST: COMPACT_COST, COMPACT_ROOMS: COMPACT_ROOMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);

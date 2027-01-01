@@ -43,7 +43,7 @@
       : '  | slot ' + (mem.slot + 1) + ': press the number of an entry to write it (overwriting costs a turn)') : '');
     var hearts = '';
     for (var h = 0; h < CW.HEARTS; h++) hearts += h < state.hearts ? '\u2665' : '\u2661';
-    hud.textContent = 'floor 1 | patience ' + hearts + ' ' + state.hearts + '/' + CW.HEARTS + ' | tokens ' + state.tokens + ' | turn ' + state.turns +
+    hud.textContent = 'floor ' + state.floorNo + '/' + CW.MAX_FLOOR + ' | key ' + (state.hasKey ? 'yes' : 'no') + ' | task ' + (state.hasFragment ? 'yes' : 'no') + ' | patience ' + hearts + ' ' + state.hearts + '/' + CW.HEARTS + ' | tokens ' + state.tokens + ' | turn ' + state.turns +
       ' | window ' + held + '/' + state.windowSize + ' rooms | forgotten ' + CW.forgotten(state).length;
   }
   function pickupText(got) {
@@ -53,6 +53,12 @@
       var lines = CWData.PICKUP[it.kind];
       return ' ' + lines[state.turns % lines.length].replace('%l', it.label);
     }).join('');
+  }
+  function portalText(res) {
+    if (res.portal === 'fragment') return ' ' + CWData.PORTAL_NEEDS_TASK;
+    if (res.portal === 'won') return ' ' + CWData.WIN;
+    if (res.portal === 'down') return ' ' + CWData.PORTAL_DOWN.replace('%n', res.floorNo).replace('%w', state.windowSize);
+    return '';
   }
   function say(text) { log.textContent = text; }
 
@@ -69,10 +75,11 @@
     if (!res.moved && res.reason === 'locked') { say(CWData.LOCKED[state.turns % CWData.LOCKED.length]); return; }
     if (!res.moved) { say(WALL[wallN++ % WALL.length]); return; }
     say(STEP[state.turns % STEP.length].replace('%d', NAMES[dir]) + ' (+' + res.cost + ' tokens)' +
-      pickupText(res.got) + (state.won ? ' Found the exit. I planned this.' : '') +
+      pickupText(res.got) + portalText(res) +
       (CW.forgotten(state).length > before ? ' ' + FORGET[state.turns % FORGET.length] : '') +
       (res.doorsForgotten ? ' A door I opened closed itself again. I never opened it. (I did.)' : ''));
     draw();
+    document.querySelector('.title').textContent = 'agent@context-window: ~/floor-' + state.floorNo;
   }
 
   function memoryKey(key) {

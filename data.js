@@ -12,6 +12,9 @@ var CW_DATA = {
     'A confident %k, a confident mistake. It was a mimic. -1 heart.',
     'I was sure that %k was real. It had teeth. -1 heart.'
   ],
+  PORTAL_NEEDS_TASK: 'The DEPLOY portal hums. It wants the key and the task fragment. I have the key. The task is a rumour.',
+  PORTAL_DOWN: 'DEPLOY. Down to floor %n. My window is now %w rooms wide. I feel great about that.',
+  WIN: 'DEPLOY succeeded on the last floor. The task is done. I will remember none of it.',
   DEAD: 'Out of patience. The run ends here. Reload for a fresh session.',
   LOCKED: ['The exit is locked. I had a key for this. Somewhere.', 'Locked. I planned for that. The plan is in a room I no longer remember.'],
   KIND_NAME: { key: 'key', note: 'note', coin: 'coin', fragment: 'task fragment' }

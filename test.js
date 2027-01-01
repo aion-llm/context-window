@@ -95,13 +95,61 @@ test('room cost is stable per seed and room', function () {
   assert.ok(differs);
 });
 
-test('reaching the exit wins', function () {
+test('the portal needs the key and the task fragment, then takes you down', function () {
   var g = CW.newGame(5);
-  var key = g.items.filter(function (i) { return i.kind === 'key'; })[0].room;
-  bfsPath(g.floor, g.floor.start, key).forEach(function (d) { CW.move(g, d); });
-  bfsPath(g.floor, key, g.floor.exit).forEach(function (d) { CW.move(g, d); });
-  assert.strictEqual(g.pos, g.floor.exit);
-  assert.ok(g.won);
+  g.items.forEach(function (i) { if (i.kind === 'fragment') i.taken = true; });
+  g.hearts = 99;
+  g.hasKey = true; g.hasFragment = false;
+  var path = bfsPath(g.floor, g.floor.start, g.floor.exit);
+  var last = path.pop();
+  path.forEach(function (d) { CW.move(g, d); });
+  var res = CW.move(g, last);
+  assert.strictEqual(res.portal, 'fragment');
+  assert.strictEqual(g.floorNo, 1);
+  g.hasFragment = true;
+  var back = { n: 's', s: 'n', e: 'w', w: 'e' }[last];
+  CW.move(g, back);
+  res = CW.move(g, last);
+  assert.strictEqual(res.portal, 'down');
+  assert.strictEqual(g.floorNo, 2);
+  assert.strictEqual(g.hasKey, false);
+  assert.strictEqual(g.hasFragment, false);
+  assert.strictEqual(g.pos, g.floor.start);
+});
+
+test('the window shrinks by floor: 12, 10, 8, 7, 6', function () {
+  assert.deepStrictEqual([1, 2, 3, 4, 5].map(CW.windowFor), [12, 10, 8, 7, 6]);
+  [1, 2, 3, 4, 5].forEach(function (n, i) {
+    assert.strictEqual(CW.newGame(9, { floor: n }).windowSize, CW.WINDOWS[i]);
+  });
+});
+
+test('deeper floors have more rooms and stay connected', function () {
+  var counts = [1, 2, 3, 4, 5].map(function (n) {
+    var g = CW.newGame(11, { floor: n });
+    assert.ok(CW.isConnected(g.floor));
+    return g.floor.rooms.length;
+  });
+  for (var i = 1; i < counts.length; i++) assert.ok(counts[i] > counts[i - 1]);
+});
+
+test('descending keeps memory slots, hearts and coins; the fifth portal wins', function () {
+  var g = CW.newGame(3);
+  g.memory[1] = 'kept'; g.hearts = 2; g.coins = 4;
+  g.hasFragment = true; g.hasKey = true;
+  CW.descend(g);
+  assert.strictEqual(g.floorNo, 2);
+  assert.deepStrictEqual([g.memory[1], g.hearts, g.coins, g.compactUsed, g.history.length], ['kept', 2, 4, false, 1]);
+  assert.strictEqual(g.windowSize, 10);
+  var w = CW.newGame(3, { floor: 5 });
+  w.hasKey = true; w.hasFragment = true;
+  var path = bfsPath(w.floor, w.floor.start, w.floor.exit);
+  var res;
+  // walk it with riddle doors opened and mimic hearts ignored
+  path.forEach(function (d) { res = CW.move(w, d); if (res.reason === 'riddle') { CW.answerDoor(w, res.door, res.door.answer); res = CW.move(w, d); } w.hearts = 3; w.dead = false; });
+  assert.strictEqual(res.portal, 'won');
+  assert.ok(w.won);
+  assert.strictEqual(w.floorNo, 5);
 });
 
 // A corridor of `len` rooms in a line, starting at the west end.
@@ -192,8 +240,10 @@ test('the exit stays locked until you hold the key', function () {
   var res = CW.move(g, last);
   assert.deepStrictEqual([res.moved, res.reason, g.tokens, g.won], [false, 'locked', tokens, false]);
   g.hasKey = true;
-  assert.ok(CW.move(g, last).moved);
-  assert.ok(g.won);
+  var r2 = CW.move(g, last);
+  assert.ok(r2.moved);
+  assert.strictEqual(r2.portal, 'fragment'); // the key alone is not enough
+  assert.ok(!g.won);
 });
 
 test('picking up notes a room-tied inventory entry, once', function () {
