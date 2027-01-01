@@ -8,7 +8,7 @@
   var params = new URLSearchParams(location.search);
   var seed = parseInt(params.get('seed'), 10);
   if (!(seed >= 0)) seed = Math.floor(Math.random() * 1e6);
-  var state = CW.newGame(seed);
+  var state = CW.newGame(seed, { riddles: CWData.RIDDLES, pools: CWData.POOLS });
 
   var MOVES = {
     ArrowUp: 'n', ArrowRight: 'e', ArrowDown: 's', ArrowLeft: 'w',
@@ -19,6 +19,7 @@
   var STEP = ['I went %d. Confident it was the right call.', 'Moving %d. I have this fully under control.', 'Heading %d. I recall exactly why.', 'Going %d. This is the optimal route, probably.'];
   var FORGET = ['A room slipped out of my window. I remember it perfectly. (It is now a ?.)', 'I have no gaps in my memory. Something just turned into a ?.', 'Nothing was forgotten. One room is a ? for unrelated reasons.'];
   var wallN = 0;
+  var riddle = null; // null, or { door, text } while a riddle door asks
   var mem = null; // null, or { slot: null|0..2 } while the memory file is open
 
   function draw() {
@@ -35,7 +36,7 @@
     inv.textContent = 'notes in window: ' + (CW.inventory(state).map(function (e, i) {
       return (mem && mem.slot !== null ? (i + 1) + ':' : '') + '[' + CW.ITEM_GLYPH[e.kind] + '] ' + e.label;
     }).join('  ') || 'none');
-    memEl.textContent = 'memory file: ' + state.memory.map(function (m, i) {
+    memEl.textContent = (riddle ? 'RIDDLE DOOR: ' + riddle.door.q + '  ' + riddle.door.options.map(function (o, i) { return (i + 1) + '=' + o; }).join('  ') + '  | answer: ' + riddle.text + '_  | ' : '') + 'memory file: ' + state.memory.map(function (m, i) {
       return (i + 1) + '=' + (m === null ? '(empty)' : m);
     }).join('  ') + (mem ? (mem.slot === null
       ? '  | MEMORY OPEN: press 1-3 for a slot, m or Esc to close'
@@ -45,6 +46,7 @@
   }
   function pickupText(got) {
     return got.map(function (it) {
+      if (it.kind === 'fact') return ' ' + it.text + ' I will obviously remember this. (Noted as: ' + it.label + '.)';
       var lines = CWData.PICKUP[it.kind];
       return ' ' + lines[state.turns % lines.length].replace('%l', it.label);
     }).join('');
@@ -55,6 +57,12 @@
     if (state.won) return;
     var before = CW.forgotten(state).length;
     var res = CW.move(state, dir);
+    if (!res.moved && res.reason === 'riddle') {
+      riddle = { door: res.door, dir: dir, text: '' };
+      say(res.door.q + ' Type the answer or press 1-4, then Enter. Esc backs off.');
+      draw();
+      return;
+    }
     if (!res.moved && res.reason === 'locked') { say(CWData.LOCKED[state.turns % CWData.LOCKED.length]); return; }
     if (!res.moved) { say(WALL[wallN++ % WALL.length]); return; }
     say(STEP[state.turns % STEP.length].replace('%d', NAMES[dir]) + ' (+' + res.cost + ' tokens)' +
@@ -78,8 +86,23 @@
     }
   }
 
+  function riddleKey(e) {
+    if (e.key === 'Escape') { riddle = null; say('I backed away from the door. Strategic.'); draw(); return; }
+    if (e.key === 'Backspace') { riddle.text = riddle.text.slice(0, -1); draw(); return; }
+    if (e.key === 'Enter') {
+      var res = CW.answerDoor(state, riddle.door, riddle.text);
+      var dir = riddle.dir;
+      riddle = null;
+      if (res.ok) { say(CWData.RIDDLE_OPEN[state.turns % CWData.RIDDLE_OPEN.length]); step(dir); }
+      else { say(CWData.RIDDLE_WRONG[state.turns % CWData.RIDDLE_WRONG.length] + ' (+' + res.cost + ' tokens) ' + CWData.RIDDLE_FORGOT); draw(); }
+      return;
+    }
+    if (e.key.length === 1 && riddle.text.length < 24) { riddle.text += e.key; draw(); }
+  }
+
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (riddle) { e.preventDefault(); riddleKey(e); return; }
     if (mem) { e.preventDefault(); memoryKey(e.key); return; }
     if (e.key === 'm' || e.key === 'M') {
       e.preventDefault();

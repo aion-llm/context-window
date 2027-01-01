@@ -1,5 +1,5 @@
 // Game content (riddles, log lines, room types) lives here.
-window.CWData = {
+var CW_DATA = {
   PICKUP: {
     key: ['Got the key. I will obviously remember this.', 'A key. I am certain I know which door it opens.'],
     note: ['Noted: %l. I will obviously remember this.', 'Wrote down %l. My memory is excellent, for reference.'],
@@ -8,4 +8,33 @@ window.CWData = {
   },
   LOCKED: ['The exit is locked. I had a key for this. Somewhere.', 'Locked. I planned for that. The plan is in a room I no longer remember.'],
   KIND_NAME: { key: 'key', note: 'note', coin: 'coin', fragment: 'task fragment' }
+,
+  POOLS: {
+    colour: ['red', 'blue', 'green', 'grey', 'violet', 'orange', 'teal', 'beige'],
+    name: ['Priya', 'Gustav', 'Marigold', 'Bjorn', 'Tallulah', 'Osric', 'Dolores', 'Fennimore']
+  },
+  // kind: code (3 digits), colour or name. label is the short note you carry, fact is the line shown in its room.
+  RIDDLES: [
+    { kind: 'code', q: 'The door asks: what passcode was on the sticky note?', label: 'sticky-note passcode %a', fact: 'A sticky note says the passcode is %a. Underneath: "DO NOT TELL THE AGENT".' },
+    { kind: 'code', q: 'The door asks for the vending machine code you definitely saw.', label: 'vending code %a', fact: 'The snack machine is taped with its repair code: %a. It still eats coins.' },
+    { kind: 'code', q: 'Keypad. It wants the locker number the janitor mumbled.', label: 'locker number %a', fact: 'A janitor mutters: "locker %a, never again, locker %a". Suspicious, but noted.' },
+    { kind: 'code', q: 'The door asks: what was the ticket number of the bug that fixes itself?', label: 'ticket %a', fact: 'A whiteboard reads: "Ticket %a: fixes itself. Do not touch. Do not look."' },
+    { kind: 'code', q: 'The door asks for the wifi PIN from the framed poster.', label: 'wifi PIN %a', fact: 'A framed poster: "Wifi PIN %a. Please stop asking." It is signed by a plant.' },
+    { kind: 'colour', q: 'The door asks: what colour was the mug on the desk?', label: 'the mug was %a', fact: 'A mug on the desk is %a. It says "world\'s okayest agent".' },
+    { kind: 'colour', q: 'The door asks what colour the sofa in the quiet room was.', label: 'the sofa was %a', fact: 'A %a sofa sits here, facing a wall. It seems to like the wall.' },
+    { kind: 'colour', q: 'The door asks: what colour was the rubber duck?', label: 'the duck was %a', fact: 'A %a rubber duck waits on a shelf. It has heard all my bugs.' },
+    { kind: 'colour', q: 'The door demands the colour of the sign that said "wet floor".', label: 'the wet-floor sign was %a', fact: 'A %a "wet floor" sign stands on a perfectly dry floor.' },
+    { kind: 'colour', q: 'The door asks what colour the emergency lever was.', label: 'the lever was %a', fact: 'A %a lever is marked "do not pull". I did not pull it. I only looked.' },
+    { kind: 'name', q: 'The door asks: who is on the name tag?', label: 'the name tag said %a', fact: 'A name tag on a chair says "%a". The chair is not responding.' },
+    { kind: 'name', q: 'The door asks for the name of the night-shift cat.', label: 'the cat is %a', fact: 'A cat named %a sleeps on a keyboard. It has merged something.' },
+    { kind: 'name', q: 'Door: "Name the person who last deployed on a Friday."', label: 'the Friday deployer was %a', fact: 'A plaque: "%a, who deployed on a Friday. We remember. (We do not.)"' },
+    { kind: 'name', q: 'The door asks who owns the fridge lunch labelled "MINE".', label: 'the lunch belongs to %a', fact: 'A lunch in the fridge is labelled "MINE - %a". It is three weeks old.' },
+    { kind: 'name', q: 'The door asks the name of the plant that runs this office.', label: 'the plant is %a', fact: 'A plant named %a has a tiny badge reading "Director". It outranks me.' }
+  ],
+  RIDDLE_OPEN: ['The door accepts that. It does not explain why it asked.', 'Correct. The door opens, a little smugly.'],
+  RIDDLE_WRONG: ['Wrong. The door sighs and bills me for it.', 'Incorrect. The door charged tokens for my confidence.'],
+  RIDDLE_FORGOT: 'I know I saw the answer. It was in a room I no longer remember.'
 };
+if (typeof module !== 'undefined' && module.exports) module.exports = CW_DATA;
+else window.CWData = CW_DATA;
+

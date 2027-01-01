@@ -143,7 +143,7 @@
 
   // ---- Items: a key, notes, coins, a task fragment ----
 
-  var ITEM_GLYPH = { key: 'k', note: 'n', coin: '$', fragment: 'f' };
+  var ITEM_GLYPH = { key: 'k', note: 'n', coin: '$', fragment: 'f', fact: '!' };
   var COLOURS = ['red', 'blue', 'green', 'grey', 'violet'];
 
   // Scatter items over rooms other than the start (deterministic per seed).
@@ -207,9 +207,118 @@
     return { written: true, overwrote: overwrote, cost: WRITE_COST, text: state.memory[slot] };
   }
 
+  // ---- Riddle doors: a door that wants a fact you saw in an earlier room ----
+
+  var WRONG_COST = 20;
+
+  function edgeKey(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
+
+  // Door-count distance from `from`, not passing any edge in `blocked` ({key: true}).
+  function reachDist(floor, from, blocked) {
+    var dist = {};
+    dist[from] = 0;
+    var queue = [from];
+    while (queue.length) {
+      var room = floor.rooms[queue.shift()];
+      DIR_KEYS.forEach(function (k) {
+        if (!room.doors[k]) return;
+        var id = (room.y + DIRS[k].dy) * floor.width + (room.x + DIRS[k].dx);
+        if (blocked[edgeKey(room.id, id)] || dist[id] !== undefined) return;
+        dist[id] = dist[room.id] + 1;
+        queue.push(id);
+      });
+    }
+    return dist;
+  }
+
+  // Put up to `count` riddle doors on bridges of the floor. Each gets a fact item in a
+  // room you can reach from the start WITHOUT crossing any riddle door, a few rooms before
+  // the door. `riddles` is the RIDDLES list and `pools` the name/colour pools (data.js).
+  // Fact items are appended to `items`. Returns the doors.
+  function placeRiddleDoors(seed, floor, items, riddles, pools, count) {
+    var doors = [];
+    if (!riddles || !riddles.length) return doors;
+    count = count === undefined ? 2 : count;
+    var rand = rng((seed * 40503 + 91) >>> 0);
+    var edges = [];
+    floor.rooms.forEach(function (r) {
+      if (r.doors.e) edges.push([r.id, r.id + 1]);
+      if (r.doors.s) edges.push([r.id, r.id + floor.width]);
+    });
+    shuffle(edges, rand);
+    var order = shuffle(riddles.map(function (_, i) { return i; }), rand);
+    var blocked = {};
+    edges.forEach(function (e) {
+      if (doors.length >= count) return;
+      var trial = {};
+      Object.keys(blocked).forEach(function (k) { trial[k] = true; });
+      trial[edgeKey(e[0], e[1])] = true;
+      var dist = reachDist(floor, floor.start, trial);
+      var reach = Object.keys(dist).length;
+      if (reach === floor.rooms.length || reach < 4) return; // not a bridge, or too small
+      if (dist[e[0]] === undefined && dist[e[1]] === undefined) return;
+      if (doors.some(function (d) { return dist[d.factRoom] === undefined; })) return;
+      var near = dist[e[0]] !== undefined ? e[0] : e[1];
+      var nearDist = reachDist(floor, near, trial);
+      var taken = {};
+      items.forEach(function (it) { taken[it.room] = true; });
+      var cands = Object.keys(dist).map(Number).filter(function (id) {
+        return id !== floor.start && id !== e[0] && id !== e[1] && !taken[id];
+      });
+      var preferred = cands.filter(function (id) { return nearDist[id] >= 2 && nearDist[id] <= 5; });
+      if (preferred.length) cands = preferred;
+      if (!cands.length) return;
+      cands.sort(function (a, b) { return a - b; });
+      var factRoom = cands[Math.floor(rand() * cands.length)];
+      var riddle = riddles[order[doors.length % order.length]];
+      var answer, options;
+      if (riddle.kind === 'code') {
+        var codes = [];
+        while (codes.length < 4) {
+          var c = String(100 + Math.floor(rand() * 900));
+          if (codes.indexOf(c) < 0) codes.push(c);
+        }
+        options = codes;
+      } else {
+        options = shuffle(pools[riddle.kind].slice(), rand).slice(0, 4);
+      }
+      answer = options[Math.floor(rand() * 4)];
+      blocked = trial;
+      var fill = function (t) { return t.split('%a').join(answer); };
+      items.push({ kind: 'fact', label: fill(riddle.label), text: fill(riddle.fact), room: factRoom, taken: false });
+      doors.push({ a: Math.min(e[0], e[1]), b: Math.max(e[0], e[1]), q: riddle.q, options: options, answer: answer, factRoom: factRoom, open: false });
+    });
+    return doors;
+  }
+
+  function doorBetween(state, a, b) {
+    var list = state.riddleDoors || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].a === Math.min(a, b) && list[i].b === Math.max(a, b)) return list[i];
+    }
+    return null;
+  }
+
+  // Answer a riddle door with typed text or an option number "1".."4". A wrong answer costs
+  // tokens and a turn; a right one opens the door for good.
+  function answerDoor(state, door, input) {
+    if (door.open) return { ok: true, opened: false };
+    var text = String(input === undefined ? '' : input).trim();
+    if (/^[1-9]$/.test(text) && door.options[Number(text) - 1] !== undefined) text = door.options[Number(text) - 1];
+    if (text.toLowerCase() === door.answer.toLowerCase()) {
+      door.open = true;
+      return { ok: true, opened: true };
+    }
+    state.tokens += WRONG_COST;
+    state.turns++;
+    return { ok: false, cost: WRONG_COST };
+  }
+
   function newGame(seed, opts) {
     opts = opts || {};
     var floor = generateFloor(seed, opts);
+    var items = placeItems(seed, floor);
+    var doors = placeRiddleDoors(seed, floor, items, opts.riddles, opts.pools, opts.riddleDoors);
     return {
       seed: seed,
       floor: floor,
@@ -218,7 +327,8 @@
       turns: 0,
       history: [floor.start], // every room entered, oldest first
       windowSize: opts.windowSize || 12,
-      items: placeItems(seed, floor),
+      items: items,
+      riddleDoors: doors,
       inventory: [],
       hasKey: false,
       memory: [null, null, null],
@@ -233,6 +343,8 @@
     var room = state.floor.rooms[state.pos];
     if (!d || !room.doors[dir]) return { moved: false, reason: 'wall', cost: 0 };
     var id = (room.y + d.dy) * state.floor.width + (room.x + d.dx);
+    var door = doorBetween(state, state.pos, id);
+    if (door && !door.open) return { moved: false, reason: 'riddle', cost: 0, door: door };
     if (id === state.floor.exit && !state.hasKey) return { moved: false, reason: 'locked', cost: 0 };
     var cost = roomCost(state.seed, id);
     state.pos = id;
@@ -289,8 +401,13 @@
         else if (inWindow[r.id]) ch = r.id === floor.exit ? '>' : itemGlyph(state, r.id) || '#';
         else if (been[r.id]) ch = '?';
         var known = inWindow[r.id];
-        row += ch + (known && r.doors.e ? '-' : ' ');
-        below += (known && r.doors.s ? '|' : ' ') + ' ';
+        var east = known && r.doors.e ? '-' : ' ';
+        var south = known && r.doors.s ? '|' : ' ';
+        var dE = doorBetween(state, r.id, r.id + 1), dS = doorBetween(state, r.id, r.id + floor.width);
+        if (r.doors.e && dE && !dE.open && known) east = '=';
+        if (r.doors.s && dS && !dS.open && known) south = ':';
+        row += ch + east;
+        below += south + ' ';
       }
       lines.push(row);
       if (y < floor.height - 1) lines.push(below);
@@ -300,7 +417,8 @@
 
   var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
-    placeItems: placeItems, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH };
+    placeItems: placeItems, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
+    placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);

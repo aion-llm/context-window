@@ -269,4 +269,100 @@ test('memory slots persist across forgetting; invalid writes change nothing', fu
   assert.strictEqual(JSON.stringify(g), before);
 });
 
+var D = require('./data.js');
+function riddleGame(seed) { return CW.newGame(seed, { riddles: D.RIDDLES, pools: D.POOLS }); }
+
+test('there are 15 riddles, each with a known kind', function () {
+  assert.strictEqual(D.RIDDLES.length, 15);
+  D.RIDDLES.forEach(function (r) {
+    assert.ok(r.kind === 'code' || D.POOLS[r.kind].length >= 4);
+    assert.ok(r.q && r.label.indexOf('%a') >= 0 && r.fact.indexOf('%a') >= 0);
+  });
+});
+
+test('riddle doors appear, and each fact is reachable without crossing any riddle door', function () {
+  var withDoors = 0;
+  for (var s = 0; s < 200; s++) {
+    var g = riddleGame(s);
+    if (g.riddleDoors.length) withDoors++;
+    var blocked = {};
+    g.riddleDoors.forEach(function (d) { blocked[d.a + '-' + d.b] = true; });
+    g.riddleDoors.forEach(function (d) {
+      var fact = g.items.filter(function (it) { return it.kind === 'fact' && it.room === d.factRoom; })[0];
+      assert.ok(fact, 'seed ' + s + ' fact item exists');
+      assert.ok(fact.label.indexOf(d.answer) >= 0, 'fact shows the answer');
+      assert.notStrictEqual(d.factRoom, g.floor.start);
+      // walk from the start without opening doors: the fact room must be reachable
+      var q = [g.floor.start], seen = {}; seen[g.floor.start] = true;
+      while (q.length) {
+        var r = g.floor.rooms[q.shift()];
+        [['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]].forEach(function (k) {
+          if (!r.doors[k[0]]) return;
+          var id = (r.y + k[2]) * g.floor.width + r.x + k[1];
+          if (seen[id] || blocked[Math.min(id, r.id) + '-' + Math.max(id, r.id)]) return;
+          seen[id] = true; q.push(id);
+        });
+      }
+      assert.ok(seen[d.factRoom], 'seed ' + s + ' fact room reachable before the door');
+      assert.ok(d.options.indexOf(d.answer) >= 0 && d.options.length === 4);
+    });
+  }
+  assert.ok(withDoors > 150, 'most floors get a riddle door, got ' + withDoors);
+});
+
+test('no riddles given means no riddle doors and the old behaviour', function () {
+  assert.deepStrictEqual(CW.newGame(7).riddleDoors, []);
+});
+
+test('a closed riddle door blocks the move; the right answer opens it; a wrong one costs tokens', function () {
+  var g = riddleGame(7), d = g.riddleDoors[0];
+  var from = g.floor.rooms[d.a], toId = d.b;
+  var dir = from.doors.e && d.b === d.a + 1 ? 'e' : 's';
+  g.pos = d.a;
+  var tokens = g.tokens, turns = g.turns;
+  var res = CW.move(g, dir);
+  assert.strictEqual(res.moved, false);
+  assert.strictEqual(res.reason, 'riddle');
+  assert.strictEqual(g.tokens, tokens);
+  var wrongInput = d.options.filter(function (o) { return o !== d.answer; })[0];
+  var bad = CW.answerDoor(g, d, wrongInput);
+  assert.strictEqual(bad.ok, false);
+  assert.strictEqual(g.tokens, tokens + CW.WRONG_COST);
+  assert.strictEqual(g.turns, turns + 1);
+  assert.strictEqual(d.open, false);
+  var idx = d.options.indexOf(d.answer) + 1;
+  assert.strictEqual(CW.answerDoor(g, d, String(idx)).ok, true); // pick by list number
+  assert.strictEqual(d.open, true);
+  assert.strictEqual(CW.move(g, dir).moved, true);
+  assert.strictEqual(g.pos, toId);
+});
+
+test('typing the answer works, case and spaces ignored', function () {
+  var g = riddleGame(11), d = g.riddleDoors[0];
+  assert.strictEqual(CW.answerDoor(g, d, '  ' + d.answer.toUpperCase() + ' ').ok, true);
+});
+
+test('a picked-up fact is a note that fades with its room, and is not shown again once forgotten', function () {
+  var g = riddleGame(7), d = g.riddleDoors[0];
+  g.pos = d.factRoom;
+  var got = CW.pickUp(g);
+  assert.ok(got.some(function (it) { return it.kind === 'fact'; }));
+  g.history.push(d.factRoom);
+  assert.ok(CW.inventory(g).some(function (e) { return e.kind === 'fact'; }));
+  // walk far away: the window moves on and the fact is gone from the inventory
+  for (var i = 0; i < g.windowSize; i++) g.history.push(g.floor.start);
+  assert.ok(!CW.inventory(g).some(function (e) { return e.kind === 'fact'; }));
+  assert.deepStrictEqual(CW.pickUp(g), []); // already taken: never offered again
+});
+
+test('an unopened riddle door shows on the map of a known room', function () {
+  var g = riddleGame(7), d = g.riddleDoors[0];
+  g.pos = d.a; g.history.push(d.a);
+  var view = CW.renderView(g);
+  assert.ok(view.indexOf('=') >= 0 || view.indexOf(':') >= 0);
+  d.open = true;
+  var view2 = CW.renderView(g);
+  assert.ok(view2.indexOf('=') < 0 && view2.indexOf(':') < 0);
+});
+
 console.log(passed + ' tests passed');
