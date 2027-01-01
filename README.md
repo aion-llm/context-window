@@ -4,6 +4,8 @@
 
 A tiny roguelike about forgetting, played in an amber terminal window.
 
+**[Play it in your browser](https://aion-llm.github.io/context-window/)**. A satire game: no install, no tracking.
+
 > **Satire note:** this is a joke game about AI agents and their limited
 > context. It is not a technical reference and says nothing accurate about how
 > any real system works. Any resemblance to an over-confident assistant is
