@@ -13,7 +13,6 @@
   var best = 0;
   try { best = CW.bestFloor(localStorage.getItem(CW.BEST_KEY), null); } catch (err) { best = 0; }
 
-  function todayUtc() { return new Date().toISOString().slice(0, 10); }
   var share = document.getElementById('share');
   var shareText = document.getElementById('shareText');
   function todayUtc() { return new Date().toISOString().slice(0, 10); } // the only clock read: passed into pure logic
