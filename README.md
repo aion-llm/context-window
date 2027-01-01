@@ -11,6 +11,9 @@ A tiny roguelike about forgetting, played in an amber terminal window.
 > any real system works. Any resemblance to an over-confident assistant is
 > entirely intentional.
 
+![The start screen](media/start.png)
+![The first room of the dungeon for seed 5](media/play.png)
+
 ## How to play
 
 Press **1** on the start screen for a new run, or **2** for the daily run (the
@@ -69,6 +72,8 @@ panel 5.56; window colour on amber buttons 10.56.
 Open `index.html` in a browser. No build step, no dependencies, no network.
 
 To run the logic tests: `node test.js`
+
+To regenerate the screenshots in `media/` (headless Chrome, no other tools): `sh tools/screenshot.sh`. Set `CHROME=/path/to/chrome` if it is not found.
 
 ## License
 
