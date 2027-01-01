@@ -743,4 +743,25 @@ test('touch controls: d-pad, memory, compact, shown only for coarse pointers, re
   });
 });
 
+test('describeView reads the map aloud without leaking what the map hides', function () {
+  var D = require('./data.js');
+  var s = CW.newGame(5, { riddles: D.RIDDLES, pools: D.POOLS });
+  var text = CW.describeView(s);
+  assert.ok(/^In a [a-z ]+ on floor 1\. Exits: /.test(text), text);
+  var here = s.floor.rooms[s.pos];
+  var exits = ['n', 'e', 's', 'w'].filter(function (k) { return here.doors[k]; });
+  assert.strictEqual((text.match(/(north|east|south|west): /g) || []).length, exits.length);
+  assert.ok(!/DEPLOY|key|fragment/.test(text.replace(/something that looks like a (key|note)/g, '')), text);
+  // walk away and the first room turns into a forgotten room once it leaves the window
+  var path = bfsPath(s.floor, s.pos, s.floor.rooms.map(function (r) { return r.id; }).filter(function (id) { return id !== s.pos && id !== s.floor.exit; })[0]);
+  s.windowSize = 1;
+  var first = s.pos;
+  path.forEach(function (d) { var r = CW.move(s, d); if (!r.moved && r.reason === 'riddle') { r.door.open = true; CW.move(s, d); } });
+  assert.ok(CW.forgotten(s).indexOf(first) !== -1);
+  assert.ok(/a room I have forgotten|riddle door|unexplored/.test(CW.describeView(s)));
+});
+test('the r key is documented in the legend', function () {
+  assert.ok(/r read out the room/.test(require('./data.js').LEGEND_PLAY));
+});
+
 console.log(passed + ' tests passed');

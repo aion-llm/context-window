@@ -33,7 +33,7 @@ var CW_DATA = {
   ENDED_LOG: 'Session ended. Press 1 for a fresh session, 2 for the daily, c to copy the share line.',
   LEGEND_OVER: 'Enter continue',
   PRESS_ENTER: 'Press Enter to continue.',
-  LEGEND_PLAY: 'arrows / WASD move \u00b7 m memory file (1-3, Esc closes) \u00b7 c compact the last 6 rooms (once per floor) \u00b7 at a riddle door type the answer or 1-4, Enter, Esc backs off \u00b7 = : riddle door \u00b7 ? forgotten room \u00b7 @ you \u00b7 > DEPLOY portal (needs the key, and the task fragment to go down; floor 5 wins) \u00b7 k key \u00b7 n note (capital K N = the real one, known because its room is remembered) \u00b7 x mimic that bit you \u00b7 B S M A L C room types (break room, server closet, meeting room, archive, lobby, supply cupboard) \u00b7 $ coin \u00b7 f task fragment \u00b7 ! fact',
+  LEGEND_PLAY: 'arrows / WASD move \u00b7 m memory file (1-3, Esc closes) \u00b7 c compact the last 6 rooms (once per floor) \u00b7 r read out the room and its exits \u00b7 at a riddle door type the answer or 1-4, Enter, Esc backs off \u00b7 = : riddle door \u00b7 ? forgotten room \u00b7 @ you \u00b7 > DEPLOY portal (needs the key, and the task fragment to go down; floor 5 wins) \u00b7 k key \u00b7 n note (capital K N = the real one, known because its room is remembered) \u00b7 x mimic that bit you \u00b7 B S M A L C room types (break room, server closet, meeting room, archive, lobby, supply cupboard) \u00b7 $ coin \u00b7 f task fragment \u00b7 ! fact',
   KIND_NAME: { key: 'key', note: 'note', coin: 'coin', fragment: 'task fragment' }
 ,
   POOLS: {

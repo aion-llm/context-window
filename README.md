@@ -23,6 +23,7 @@ same dungeon for everyone, picked from the UTC date). Open a link with
 - Press **m** to write a note into one of three memory slots. Slots are never
   forgotten. Press **c** once per floor to compact your last 6 rooms into a
   lossy summary.
+- Press **r** to have the room and its exits read out in the log (handy with a screen reader, where the map is drawn as text art). It says only what the map shows.
 - Riddle doors (`=` and `:`) want a fact you saw earlier: type the answer or
   press 1-4, then Enter.
 - Things that look like a key or a note may be mimics. A mimic costs a heart.

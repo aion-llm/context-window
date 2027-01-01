@@ -630,7 +630,34 @@
     return lines.join('\n');
   }
 
-  var api = { MIMICS: MIMICS, HEAL_ON_DEPLOY: HEAL_ON_DEPLOY, roomType: roomType, dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
+  // A text version of the map for screen readers: where you are and what lies through each
+  // door, using only what the drawn map shows (no peeking at forgotten rooms or unseen items).
+  var DIR_NAMES = { n: 'north', e: 'east', s: 'south', w: 'west' };
+  function describeView(state) {
+    var floor = state.floor;
+    var here = floor.rooms[state.pos];
+    var inWindow = remembered(state);
+    var been = {};
+    state.history.forEach(function (id) { been[id] = true; });
+    var parts = [];
+    DIR_KEYS.forEach(function (k) {
+      if (!here.doors[k]) return;
+      var id = (here.y + DIRS[k].dy) * floor.width + here.x + DIRS[k].dx;
+      var door = doorBetween(state, state.pos, id);
+      var what;
+      if (door && !door.open) what = 'a riddle door';
+      else if (id === floor.exit && inWindow[id]) what = 'the DEPLOY portal';
+      else if (inWindow[id]) what = 'a ' + roomType(state.seed, id).name;
+      else if (been[id]) what = 'a room I have forgotten';
+      else if (glimpse(state, id)) what = 'an unexplored room with something that looks like a ' + (glimpse(state, id) === ITEM_GLYPH.key ? 'key' : 'note');
+      else what = 'an unexplored room';
+      parts.push(DIR_NAMES[k] + ': ' + what);
+    });
+    return 'In a ' + roomType(state.seed, state.pos).name + ' on floor ' + state.floorNo + '. Exits: ' +
+      (parts.length ? parts.join('; ') : 'none') + '. ' + Object.keys(inWindow).length + ' of ' + state.windowSize + ' rooms remembered.';
+  }
+
+  var api = { describeView: describeView, MIMICS: MIMICS, HEAL_ON_DEPLOY: HEAL_ON_DEPLOY, roomType: roomType, dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,

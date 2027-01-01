@@ -215,6 +215,11 @@
       draw();
       return;
     }
+    if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      say(CW.describeView(state));
+      return;
+    }
     if (e.key === 'm' || e.key === 'M') {
       e.preventDefault();
       mem = { slot: null };
