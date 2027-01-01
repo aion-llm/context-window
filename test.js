@@ -133,13 +133,13 @@ test('deeper floors have more rooms and stay connected', function () {
   for (var i = 1; i < counts.length; i++) assert.ok(counts[i] > counts[i - 1]);
 });
 
-test('descending keeps memory slots, hearts and coins; the fifth portal wins', function () {
+test('descending keeps memory slots and coins, heals one heart up to the cap; the fifth portal wins', function () {
   var g = CW.newGame(3);
   g.memory[1] = 'kept'; g.hearts = 2; g.coins = 4;
   g.hasFragment = true; g.hasKey = true;
   CW.descend(g);
   assert.strictEqual(g.floorNo, 2);
-  assert.deepStrictEqual([g.memory[1], g.hearts, g.coins, g.compactUsed, g.history.length], ['kept', 2, 4, false, 1]);
+  assert.deepStrictEqual([g.memory[1], g.hearts, g.coins, g.compactUsed, g.history.length], ['kept', 3, 4, false, 1]);
   assert.strictEqual(g.windowSize, 10);
   var w = CW.newGame(3, { floor: 5 });
   w.hasKey = true; w.hasFragment = true;
@@ -668,6 +668,33 @@ test('a remembered plain room shows its type glyph on the map', function () {
   CW.move(g, dir);
   assert.notStrictEqual(g.pos, g.floor.exit);
   assert.ok(CW.renderView(g).indexOf(CW.roomType(g.seed, from).glyph) >= 0);
+});
+
+test('descending heals HEAL_ON_DEPLOY heart but never past the maximum', function () {
+  var g = CW.newGame(3);
+  g.hearts = 1;
+  CW.descend(g);
+  assert.strictEqual(g.hearts, Math.min(CW.HEARTS, 1 + CW.HEAL_ON_DEPLOY));
+  g.hearts = CW.HEARTS;
+  CW.descend(g);
+  assert.strictEqual(g.hearts, CW.HEARTS);
+});
+
+test('mimics per floor follow the balance schedule', function () {
+  CW.MIMICS.forEach(function (n, i) {
+    var g = CW.newGame(21, { floor: i + 1 });
+    assert.strictEqual(g.items.filter(function (it) { return it.kind === 'mimic'; }).length, n);
+  });
+});
+
+test('balance: the bot wins roughly 25-40 percent of 200 seeded runs and is deterministic', function () {
+  var bot = require('./tools/bot.js');
+  var log = console.log; console.log = function () {};
+  var a = bot.main(200), b = bot.main(200);
+  console.log = log;
+  assert.deepStrictEqual(a, b);
+  assert.strictEqual(a.stuck, 0);
+  assert.ok(a.wins / a.runs >= 0.25 && a.wins / a.runs <= 0.40, 'win rate ' + a.wins / a.runs);
 });
 
 // ---- Accessibility (reads the real files) ----

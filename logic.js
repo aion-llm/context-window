@@ -151,6 +151,9 @@
 
   var ITEM_GLYPH = { key: 'k', note: 'n', coin: '$', fragment: 'f', fact: '!', mimic: 'x' };
   var HEARTS = 3;
+  // Balance knobs (see tools/bot.js): mimics per floor, and patience regained on each DEPLOY.
+  var MIMICS = [1, 1, 1, 2, 3];
+  var HEAL_ON_DEPLOY = 1;
   var COLOURS = ['red', 'blue', 'green', 'grey', 'violet'];
 
   // Scatter items over rooms other than the start (deterministic per seed).
@@ -432,7 +435,7 @@
     var floor = generateFloor(seed, gen);
     var items = placeItems(seed, floor);
     var doors = placeRiddleDoors(seed, floor, items, opts.riddles, opts.pools, opts.riddleDoors === undefined ? (floorNo >= 3 ? 3 : 2) : opts.riddleDoors);
-    placeMimics(seed, floor, items, opts.mimics === undefined ? 1 + floorNo : opts.mimics);
+    placeMimics(seed, floor, items, opts.mimics === undefined ? MIMICS[Math.min(floorNo, MAX_FLOOR) - 1] : opts.mimics);
     return {
       baseSeed: baseSeed,
       floorNo: floorNo,
@@ -511,7 +514,7 @@
     next.tokens += state.tokens;
     next.turns = state.turns + 1;
     next.memory = state.memory;
-    next.hearts = state.hearts;
+    next.hearts = Math.min(HEARTS, state.hearts + HEAL_ON_DEPLOY);
     next.coins = state.coins;
     next.notes = state.notes;
     next.forgottenBefore = lostBefore;
@@ -627,7 +630,7 @@
     return lines.join('\n');
   }
 
-  var api = { roomType: roomType, dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
+  var api = { MIMICS: MIMICS, HEAL_ON_DEPLOY: HEAL_ON_DEPLOY, roomType: roomType, dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,
