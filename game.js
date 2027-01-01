@@ -68,6 +68,7 @@
   }
   function showEnded() {
     screenMode = 'ended';
+    if (!state.won) sfx('over');
     saveBest();
     hud.textContent = 'session ended | floor ' + state.floorNo + ' | best floor ' + best;
     screen.textContent = (state.won ? CWData.WIN_SCREEN : CWData.ENDED_SCREEN) + '\n\n' + notesText(state.memory) + '\n\nBest floor so far: ' + best + '.';
@@ -128,6 +129,7 @@
     return '';
   }
   function say(text) { log.textContent = text; }
+  function sfx(name) { window.CWSound.play(name); }
   function endIfOver() { if (state.dead || state.won) { saveBest(); saveStats(); draw(); footer.textContent = CWData.LEGEND_OVER; say(log.textContent + ' ' + CWData.PRESS_ENTER); } }
 
   function step(dir) {
@@ -143,6 +145,11 @@
     if (!res.moved && res.reason === 'locked') { say(CWData.LOCKED[state.turns % CWData.LOCKED.length]); return; }
     if (!res.moved) { say(WALL[wallN++ % WALL.length]); return; }
     var quiet = !res.got.length && !res.portal;
+    if (res.got.some(function (it) { return it.kind === 'mimic'; })) sfx('mimic');
+    else if (res.portal === 'down' || res.portal === 'won') sfx('deploy');
+    else if (res.got.length) sfx('item');
+    else sfx('step');
+    if (CW.forgotten(state).length > before) setTimeout(function () { sfx('forget'); }, 120);
     say(STEP[state.turns % STEP.length].replace('%d', NAMES[dir]) + ' (+' + res.cost + ' tokens)' +
       (quiet ? ' ' + CW.pick(CWData.LOG_LINES, state.seed, state.turns).split('%r').join(CW.roomType(state.seed, res.id).name) : '') +
       pickupText(res.got) + portalText(res) +
@@ -175,8 +182,8 @@
       var res = CW.answerDoor(state, riddle.door, riddle.text);
       var dir = riddle.dir;
       riddle = null;
-      if (res.ok) { say(CWData.RIDDLE_OPEN[state.turns % CWData.RIDDLE_OPEN.length]); step(dir); }
-      else { say(CW.pick(CWData.RIDDLE_WRONG, state.seed, state.turns) + ' (+' + res.cost + ' tokens) ' + CWData.RIDDLE_FORGOT); draw(); }
+      if (res.ok) { sfx('door'); say(CWData.RIDDLE_OPEN[state.turns % CWData.RIDDLE_OPEN.length]); step(dir); }
+      else { sfx('wrong'); say(CW.pick(CWData.RIDDLE_WRONG, state.seed, state.turns) + ' (+' + res.cost + ' tokens) ' + CWData.RIDDLE_FORGOT); draw(); }
       return;
     }
     if (e.key.length === 1 && riddle.text.length < 24) { riddle.text += e.key; draw(); }
@@ -194,6 +201,11 @@
     if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return; // never trap focus
     // A focused button keeps its own Enter/Space (the copy button, a tabbed-to touch button).
     if (e.target && e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+    if (e.key === 'v' || e.key === 'V') {
+      e.preventDefault();
+      say(window.CWSound.toggle() ? 'Sound off. The agent goes back to silently forgetting things.' : 'Sound on.');
+      return;
+    }
     if (screenMode === 'start') {
       if (e.key === '1') { e.preventDefault(); begin(newSeed(), null); }
       if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), null, true); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }

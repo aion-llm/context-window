@@ -788,4 +788,17 @@ test('lifetime record: runs, wins, deepest floor, and junk in storage is ignored
   assert.notStrictEqual(CW.STATS_KEY, CW.BEST_KEY);
 });
 
+test('sound: every event has sane tones, v is in the legend, and Node never touches storage', function () {
+  var S = require('./sound.js');
+  ['step', 'item', 'mimic', 'door', 'wrong', 'forget', 'deploy', 'over'].forEach(function (e) {
+    assert.ok(S.names().indexOf(e) !== -1, e);
+    S.tones(e).forEach(function (x) { assert.ok(x[0] >= 100 && x[0] <= 2000 && x[1] > 0 && x[1] < 1 && x[2] >= 0, e); });
+  });
+  assert.deepStrictEqual(S.tones('nothing'), []);
+  assert.strictEqual(S.isMuted(), false);
+  assert.ok(/v sound on\/off/.test(require('./data.js').LEGEND_PLAY));
+  var html = require('fs').readFileSync(__dirname + '/index.html', 'utf8');
+  assert.ok(/<script src="sound.js"><\/script>/.test(html));
+});
+
 console.log(passed + ' tests passed');
