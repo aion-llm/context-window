@@ -601,4 +601,40 @@ test('best-floor record uses its own key and never goes down', function () {
   assert.strictEqual(CW.bestFloor('2', null), 2);
 });
 
+test('daily seed is deterministic per date and differs across dates', function () {
+  assert.strictEqual(CW.dailySeed('2027-01-01'), CW.dailySeed('2027-01-01'));
+  var seen = {};
+  for (var d = 1; d <= 28; d++) seen[CW.dailySeed('2027-02-' + (d < 10 ? '0' : '') + d)] = true;
+  assert.strictEqual(Object.keys(seen).length, 28);
+  assert.notStrictEqual(CW.dailySeed('2027-01-01'), CW.dailySeed('2027-01-02'));
+  var s = CW.dailySeed('2027-01-01');
+  assert.ok(s >= 0 && s < 1000000 && s === Math.floor(s));
+  assert.ok(!/Date|Math\.random/.test(require('fs').readFileSync(__dirname + '/logic.js', 'utf8').replace(/\/\/.*$/gm, '')), 'pure logic never reads the clock');
+});
+
+test('share line format: floor, hearts left, rooms forgotten, mimics believed', function () {
+  var g = CW.newGame(3, { riddles: [], pools: {} });
+  g.floorNo = 4; g.hearts = 2;
+  g.history = []; g.windowSize = 1;
+  [0, 1, 2, 3].forEach(function (id) { g.history.push(id); });
+  g.pos = 3;
+  g.items = [{ kind: 'mimic', taken: true, room: 0 }, { kind: 'mimic', taken: false, room: 1 }];
+  assert.strictEqual(CW.shareLine(g), 'context-window: floor 4, 2 hearts left, 3 rooms forgotten, 1 mimic believed');
+  g.hearts = 1; g.history = [3];
+  g.items = [];
+  assert.strictEqual(CW.shareLine(g), 'context-window: floor 4, 1 heart left, 0 rooms forgotten, 0 mimics believed');
+});
+
+test('share counts carry across floors', function () {
+  var g = CW.newGame(3, { riddles: [], pools: {} });
+  g.history = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+  g.pos = g.floor.exit; g.hasKey = true; g.hasFragment = true;
+  var lost = CW.forgotten(g).length;
+  assert.ok(lost > 0);
+  CW.descend(g);
+  assert.strictEqual(g.floorNo, 2);
+  assert.strictEqual(CW.roomsForgotten(g) >= lost, true);
+  assert.ok(/ \d+ rooms? forgotten/.test(CW.shareLine(g)));
+});
+
 console.log(passed + ' tests passed');

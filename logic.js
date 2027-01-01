@@ -467,6 +467,27 @@
     return g;
   }
 
+  // Daily seed: a stable number from a UTC date string 'YYYY-MM-DD'. The caller passes the
+  // date in; this file never reads the clock.
+  function dailySeed(dateStr) {
+    var h = 2166136261;
+    String('daily:' + dateStr).split('').forEach(function (ch) {
+      h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    });
+    return h % 1000000;
+  }
+
+  // Counts for the share line, summed over all floors of this run.
+  function roomsForgotten(state) { return state.forgottenBefore + forgotten(state).length; }
+  function mimicsBelieved(state) {
+    return state.mimicsBefore + state.items.filter(function (it) { return it.kind === 'mimic' && it.taken; }).length;
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function shareLine(state) {
+    return 'context-window: floor ' + state.floorNo + ', ' + plural(state.hearts, 'heart', 'hearts') + ' left, ' +
+      plural(roomsForgotten(state), 'room', 'rooms') + ' forgotten, ' + plural(mimicsBelieved(state), 'mimic', 'mimics') + ' believed';
+  }
+
   // Best floor record: pure helpers, storage itself lives in game.js.
   var BEST_KEY = 'context-window:best-floor';
   function bestFloor(stored, state) {
@@ -478,8 +499,8 @@
   // Take the DEPLOY portal: a fresh floor. Memory slots, hearts, coins, tokens and turns
   // carry over; the key, fragment, notes, doors and summaries do not.
   function descend(state) {
-    var lostBefore = state.forgottenBefore + forgotten(state).length;
-    var mimicsBefore = state.mimicsBefore + state.items.filter(function (it) { return it.kind === 'mimic' && it.taken; }).length;
+    var lostBefore = roomsForgotten(state);
+    var mimicsBefore = mimicsBelieved(state);
     var next = newGame(state.baseSeed, Object.assign({}, state.opts, { floor: state.floorNo + 1, windowSize: undefined }));
     next.tokens += state.tokens;
     next.turns = state.turns + 1;
@@ -600,7 +621,7 @@
     return lines.join('\n');
   }
 
-  var api = { freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
+  var api = { dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,
