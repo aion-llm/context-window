@@ -37,7 +37,7 @@ same dungeon for everyone, picked from the UTC date). Open a link with
   `context-window: floor 4, 2 hearts left, 3 rooms forgotten, 1 mimic believed`.
   A daily run adds its date: `context-window daily 2027-01-01: floor 4, ...`.
 
-Your best floor is kept in this browser (`localStorage`). Nothing is sent
+Your best floor, and a one-line record of sessions, wins and the deepest floor, are kept in this browser (`localStorage`) and shown on the start screen. Nothing is sent
 anywhere.
 
 ## Balance

@@ -36,6 +36,10 @@
   }
   document.getElementById('copy').addEventListener('click', copyShare);
   function newSeed() { return seedParam >= 0 ? seedParam : Math.floor(Math.random() * 1e6); }
+  function readStats() { try { return JSON.parse(localStorage.getItem(CW.STATS_KEY)); } catch (err) { return null; } }
+  function saveStats() {
+    try { localStorage.setItem(CW.STATS_KEY, JSON.stringify(CW.mergeRun(readStats(), state))); } catch (err) { /* private mode: fine */ }
+  }
   function saveBest() {
     best = CW.bestFloor(String(best), state);
     try { localStorage.setItem(CW.BEST_KEY, String(best)); } catch (err) { /* private mode: fine */ }
@@ -57,7 +61,7 @@
   }
   function showStart() {
     screenMode = 'start';
-    hud.textContent = 'best floor ' + best;
+    hud.textContent = 'best floor ' + best + ' | ' + CW.statsLine(readStats());
     screen.textContent = CWData.TITLE_ART + '\n\n' + CWData.START_TEXT;
     footer.textContent = CWData.LEGEND_START;
     share.hidden = true;
@@ -124,7 +128,7 @@
     return '';
   }
   function say(text) { log.textContent = text; }
-  function endIfOver() { if (state.dead || state.won) { saveBest(); draw(); footer.textContent = CWData.LEGEND_OVER; say(log.textContent + ' ' + CWData.PRESS_ENTER); } }
+  function endIfOver() { if (state.dead || state.won) { saveBest(); saveStats(); draw(); footer.textContent = CWData.LEGEND_OVER; say(log.textContent + ' ' + CWData.PRESS_ENTER); } }
 
   function step(dir) {
     if (state.won || state.dead) return;

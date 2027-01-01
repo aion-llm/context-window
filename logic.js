@@ -505,6 +505,24 @@
     return Math.max(old, state ? state.floorNo : 0);
   }
 
+  // Lifetime record: runs, wins and the deepest floor. `stored` is the parsed localStorage value.
+  var STATS_KEY = 'context-window:stats';
+  function mergeRun(stored, state) {
+    var o = { runs: 0, wins: 0, deepest: 0, rooms: 0 };
+    if (stored && typeof stored === 'object') {
+      Object.keys(o).forEach(function (k) { if (typeof stored[k] === 'number' && stored[k] >= 0 && stored[k] < 1e9) o[k] = Math.floor(stored[k]); });
+    }
+    o.runs += 1;
+    if (state.won) o.wins += 1;
+    o.deepest = Math.max(o.deepest, state.floorNo);
+    o.rooms += roomsForgotten(state);
+    return o;
+  }
+  function statsLine(s) {
+    if (!s || !s.runs) return 'no sessions yet';
+    return s.runs + (s.runs === 1 ? ' session' : ' sessions') + ', ' + s.wins + (s.wins === 1 ? ' win' : ' wins') + ', deepest floor ' + s.deepest + ', ' + s.rooms + ' rooms forgotten in all';
+  }
+
   // Take the DEPLOY portal: a fresh floor. Memory slots, hearts, coins, tokens and turns
   // carry over; the key, fragment, notes, doors and summaries do not.
   function descend(state) {
@@ -657,7 +675,7 @@
       (parts.length ? parts.join('; ') : 'none') + '. ' + Object.keys(inWindow).length + ' of ' + state.windowSize + ' rooms remembered.';
   }
 
-  var api = { describeView: describeView, MIMICS: MIMICS, HEAL_ON_DEPLOY: HEAL_ON_DEPLOY, roomType: roomType, dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
+  var api = { STATS_KEY: STATS_KEY, mergeRun: mergeRun, statsLine: statsLine, describeView: describeView, MIMICS: MIMICS, HEAL_ON_DEPLOY: HEAL_ON_DEPLOY, roomType: roomType, dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,

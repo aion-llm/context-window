@@ -771,4 +771,21 @@ test('the r key is documented in the legend', function () {
   assert.ok(/r read out the room/.test(require('./data.js').LEGEND_PLAY));
 });
 
+test('lifetime record: runs, wins, deepest floor, and junk in storage is ignored', function () {
+  var g = CW.newGame(3);
+  g.floorNo = 3; g.won = false;
+  var a = CW.mergeRun(null, g);
+  assert.deepStrictEqual([a.runs, a.wins, a.deepest], [1, 0, 3]);
+  g.floorNo = 5; g.won = true;
+  var b = CW.mergeRun(a, g);
+  assert.deepStrictEqual([b.runs, b.wins, b.deepest], [2, 1, 5]);
+  g.floorNo = 1; g.won = false;
+  assert.strictEqual(CW.mergeRun(b, g).deepest, 5);
+  var junk = CW.mergeRun({ runs: 'x', wins: -3, deepest: NaN, rooms: 1e12 }, g);
+  assert.deepStrictEqual([junk.runs, junk.wins, junk.deepest, junk.rooms], [1, 0, 1, 0]);
+  assert.strictEqual(CW.statsLine(null), 'no sessions yet');
+  assert.ok(/^2 sessions, 1 win, deepest floor 5, \d+ rooms forgotten in all$/.test(CW.statsLine(b)), CW.statsLine(b));
+  assert.notStrictEqual(CW.STATS_KEY, CW.BEST_KEY);
+});
+
 console.log(passed + ' tests passed');
