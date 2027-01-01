@@ -56,11 +56,13 @@
     footer.textContent = CWData.LEGEND_PLAY;
     share.hidden = true;
     document.querySelector('.title').textContent = 'agent@context-window: ~/floor-1';
+    document.title = 'context-window \u00b7 floor 1/' + CW.MAX_FLOOR;
     draw();
     say((state.notes.some(function (n) { return n !== null; }) ? CWData.NOTES_LOG : 'I have read the task and fully understood it. Arrows or WASD to move.'));
   }
   function showStart() {
     screenMode = 'start';
+    document.title = 'context-window';
     hud.textContent = 'best floor ' + best + ' | ' + CW.statsLine(readStats());
     screen.textContent = CWData.TITLE_ART + '\n\n' + CWData.START_TEXT;
     footer.textContent = CWData.LEGEND_START;
@@ -68,6 +70,7 @@
   }
   function showEnded() {
     screenMode = 'ended';
+    document.title = (state.won ? 'context-window \u00b7 task done' : 'context-window \u00b7 session ended');
     if (!state.won) sfx('over');
     saveBest();
     hud.textContent = 'session ended | floor ' + state.floorNo + ' | best floor ' + best;
@@ -157,6 +160,7 @@
       (res.doorsForgotten ? ' A door I opened closed itself again. I never opened it. (I did.)' : ''));
     draw();
     document.querySelector('.title').textContent = 'agent@context-window: ~/floor-' + state.floorNo;
+    document.title = 'context-window \u00b7 floor ' + state.floorNo + '/' + CW.MAX_FLOOR;
     endIfOver();
   }
 
