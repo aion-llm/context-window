@@ -171,10 +171,30 @@
     return { moved: true, id: id, cost: cost };
   }
 
-  // What the agent sees for now: '@' here, '>' the exit once entered,
-  // '#' rooms already entered, blank for the rest.
+  // Rooms currently held in the context window: the last `windowSize` entries.
+  function remembered(state) {
+    var ids = {};
+    state.history.slice(-state.windowSize).forEach(function (id) { ids[id] = true; });
+    return ids;
+  }
+
+  // Rooms you have been in but no longer remember: shown as '?'.
+  function forgotten(state) {
+    var inWindow = remembered(state);
+    var out = [];
+    var seen = {};
+    state.history.forEach(function (id) {
+      if (!inWindow[id] && !seen[id]) { seen[id] = true; out.push(id); }
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  // What the agent sees: '@' here, '>' a remembered exit, '#' a remembered
+  // room with its doors, '?' a room it knows it visited but not what it held,
+  // blank for rooms never entered.
   function renderView(state) {
     var floor = state.floor;
+    var inWindow = remembered(state);
     var been = {};
     state.history.forEach(function (id) { been[id] = true; });
     var lines = [];
@@ -182,9 +202,13 @@
       var row = '', below = '';
       for (var x = 0; x < floor.width; x++) {
         var r = floor.rooms[y * floor.width + x];
-        var ch = r.id === state.pos ? '@' : !been[r.id] ? ' ' : r.id === floor.exit ? '>' : '#';
-        row += ch + (been[r.id] && r.doors.e ? '-' : ' ');
-        below += (been[r.id] && r.doors.s ? '|' : ' ') + ' ';
+        var ch = ' ';
+        if (r.id === state.pos) ch = '@';
+        else if (inWindow[r.id]) ch = r.id === floor.exit ? '>' : '#';
+        else if (been[r.id]) ch = '?';
+        var known = inWindow[r.id];
+        row += ch + (known && r.doors.e ? '-' : ' ');
+        below += (known && r.doors.s ? '|' : ' ') + ' ';
       }
       lines.push(row);
       if (y < floor.height - 1) lines.push(below);
@@ -193,7 +217,7 @@
   }
 
   var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
-    roomCost: roomCost, newGame: newGame, move: move, renderView: renderView };
+    roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);

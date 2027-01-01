@@ -19,3 +19,7 @@ body { min-height:100vh; display:flex; align-items:center; justify-content:cente
   @keyframes glow { from { text-shadow:0 0 3px rgba(255,176,0,.4);} to { text-shadow:0 0 6px rgba(255,176,0,.65);} }
 }
 .hud { padding:6px 14px; border-bottom:1px dashed var(--dim); color:var(--dim); font-size:13px; }
+.lost { color:var(--dim); opacity:.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .lost { transition: opacity .6s; }
+}

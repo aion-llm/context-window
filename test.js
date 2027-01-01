@@ -102,4 +102,58 @@ test('reaching the exit wins', function () {
   assert.ok(g.won);
 });
 
+// A corridor of `len` rooms in a line, starting at the west end.
+function lineGame(len, windowSize) {
+  var g = CW.newGame(1, { width: len, height: 1, loops: 0, windowSize: windowSize });
+  g.pos = 0; g.history = [0]; g.tokens = 0;
+  return g;
+}
+
+test('window holds only the last N rooms entered', function () {
+  var g = lineGame(20, 5);
+  for (var i = 0; i < 9; i++) CW.move(g, 'e');
+  var held = Object.keys(CW.remembered(g)).map(Number).sort(function (a, b) { return a - b; });
+  assert.deepStrictEqual(held, [5, 6, 7, 8, 9]);
+});
+
+test('rooms that leave the window are forgotten, oldest first', function () {
+  var g = lineGame(20, 5);
+  for (var i = 0; i < 9; i++) CW.move(g, 'e');
+  assert.deepStrictEqual(CW.forgotten(g), [0, 1, 2, 3, 4]);
+  CW.move(g, 'e');
+  assert.deepStrictEqual(CW.forgotten(g), [0, 1, 2, 3, 4, 5]);
+});
+
+test('nothing is forgotten until the window is full', function () {
+  var g = lineGame(20, 12);
+  for (var i = 0; i < 11; i++) CW.move(g, 'e');
+  assert.deepStrictEqual(CW.forgotten(g), []);
+});
+
+test('going back into a forgotten room remembers it again', function () {
+  var g = lineGame(20, 3);
+  for (var i = 0; i < 6; i++) CW.move(g, 'e');
+  assert.ok(CW.forgotten(g).indexOf(3) !== -1);
+  CW.move(g, 'w'); CW.move(g, 'w'); CW.move(g, 'w');
+  assert.ok(CW.forgotten(g).indexOf(3) === -1);
+  assert.strictEqual(CW.remembered(g)[3], true);
+});
+
+test('view shows ? exactly for forgotten rooms, and never a forgotten exit or door', function () {
+  var g = lineGame(10, 3);
+  for (var i = 0; i < 9; i++) CW.move(g, 'e');
+  var view = CW.renderView(g);
+  assert.strictEqual(view.split('?').length - 1, CW.forgotten(g).length);
+  assert.strictEqual(view.split('?').length - 1, 7);
+  assert.strictEqual(view.split('@').length - 1, 1);
+  assert.ok(view.indexOf('>') === -1 || CW.remembered(g)[g.floor.exit]);
+  // forgotten rooms draw no doors: the first 7 cells are '? ' pairs
+  assert.strictEqual(view.slice(0, 14), '? ? ? ? ? ? ? ');
+});
+
+test('unvisited rooms stay blank', function () {
+  var g = CW.newGame(5);
+  assert.strictEqual(CW.renderView(g).replace(/[\s@\-|]/g, ''), '');
+});
+
 console.log(passed + ' tests passed');
