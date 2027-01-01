@@ -365,4 +365,94 @@ test('an unopened riddle door shows on the map of a known room', function () {
   assert.ok(view2.indexOf('=') < 0 && view2.indexOf(':') < 0);
 });
 
+function walkAround(g, n) {
+  for (var i = 0; i < n; i++) {
+    var r = g.floor.rooms[g.pos];
+    var dirs = ['n', 'e', 's', 'w'].filter(function (k) { return r.doors[k]; });
+    var moved = false;
+    for (var j = 0; j < dirs.length && !moved; j++) {
+      var res = CW.move(g, dirs[(i + j) % dirs.length]);
+      moved = res.moved;
+      if (res.reason === 'riddle') CW.answerDoor(g, res.door, res.door.answer);
+    }
+    if (g.won) g.won = false;
+  }
+}
+
+test('compaction works once per floor and costs tokens and a turn', function () {
+  var g = riddleGame(3);
+  assert.strictEqual(CW.compact(g).reason, 'nothing'); // nothing to summarise yet
+  walkAround(g, 8);
+  var tokens = g.tokens, turns = g.turns;
+  var res = CW.compact(g);
+  assert.strictEqual(res.done, true);
+  assert.strictEqual(g.tokens, tokens + CW.COMPACT_COST);
+  assert.strictEqual(g.turns, turns + 1);
+  assert.strictEqual(g.summaries.length, 1);
+  var again = CW.compact(g);
+  assert.strictEqual(again.done, false);
+  assert.strictEqual(again.reason, 'used');
+  assert.strictEqual(g.summaries.length, 1);
+  assert.strictEqual(g.tokens, tokens + CW.COMPACT_COST);
+});
+
+test('the summary is deterministic and covers at most the last 6 rooms', function () {
+  var a = riddleGame(5), b = riddleGame(5);
+  walkAround(a, 9); walkAround(b, 9);
+  var sa = CW.compact(a).summary, sb = CW.compact(b).summary;
+  assert.deepStrictEqual(sa, sb);
+  assert.ok(sa.rooms <= CW.COMPACT_ROOMS);
+  assert.ok(/heading/.test(sa.text));
+});
+
+test('the summary drops the detail: no codes, colours or names from those rooms', function () {
+  for (var s = 0; s < 60; s++) {
+    var g = riddleGame(s);
+    // visit every fact room so the answers were really seen, then summarise around them
+    g.riddleDoors.forEach(function (d) { g.history.push(d.factRoom); g.pos = d.factRoom; CW.pickUp(g); });
+    g.history.push(g.pos);
+    var text = CW.compact(g).summary.text;
+    g.riddleDoors.forEach(function (d) {
+      assert.ok(text.indexOf(d.answer) < 0, 'seed ' + s + ' summary leaks ' + d.answer);
+    });
+    g.items.forEach(function (it) {
+      assert.ok(text.indexOf(it.label) < 0, 'label leaked');
+    });
+    assert.ok(!/\d/.test(text), 'no digits at all in the summary: ' + text);
+    D.POOLS.colour.forEach(function (c) { assert.ok(text.toLowerCase().indexOf(c) < 0, 'colour ' + c); });
+    D.POOLS.name.forEach(function (n) { assert.ok(text.indexOf(n) < 0, 'name ' + n); });
+  }
+});
+
+test('the summary keeps the gist: room kinds, heading and kinds of item', function () {
+  var g = riddleGame(7);
+  var d = g.riddleDoors[0];
+  g.pos = d.factRoom; g.history.push(d.factRoom);
+  CW.pickUp(g);
+  var sum = CW.compact(g).summary;
+  assert.ok(sum.items.indexOf('fact') >= 0);
+  assert.ok(/a fact/.test(sum.text));
+  assert.ok(/dead end|corridor|junction|hub/.test(sum.text));
+});
+
+test('after compaction, forgotten rooms still lose their detail; the summary stays', function () {
+  var g = riddleGame(7), d = g.riddleDoors[0];
+  g.pos = d.factRoom; g.history.push(d.factRoom);
+  CW.pickUp(g);
+  CW.compact(g);
+  for (var i = 0; i < g.windowSize; i++) g.history.push(g.floor.start);
+  assert.ok(!CW.inventory(g).some(function (e) { return e.kind === 'fact'; }));
+  assert.strictEqual(g.summaries.length, 1);
+  assert.ok(g.summaries[0].indexOf(d.answer) < 0);
+});
+
+test('a fresh game allows compaction again (per floor)', function () {
+  var g = riddleGame(3);
+  walkAround(g, 6); CW.compact(g);
+  var g2 = riddleGame(4);
+  assert.strictEqual(g2.compactUsed, false);
+  walkAround(g2, 6);
+  assert.strictEqual(CW.compact(g2).done, true);
+});
+
 console.log(passed + ' tests passed');

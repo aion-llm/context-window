@@ -35,7 +35,7 @@
     var held = Object.keys(CW.remembered(state)).length;
     inv.textContent = 'notes in window: ' + (CW.inventory(state).map(function (e, i) {
       return (mem && mem.slot !== null ? (i + 1) + ':' : '') + '[' + CW.ITEM_GLYPH[e.kind] + '] ' + e.label;
-    }).join('  ') || 'none');
+    }).join('  ') || 'none') + (state.summaries.length ? '  | compacted: ' + state.summaries.join(' ') : '');
     memEl.textContent = (riddle ? 'RIDDLE DOOR: ' + riddle.door.q + '  ' + riddle.door.options.map(function (o, i) { return (i + 1) + '=' + o; }).join('  ') + '  | answer: ' + riddle.text + '_  | ' : '') + 'memory file: ' + state.memory.map(function (m, i) {
       return (i + 1) + '=' + (m === null ? '(empty)' : m);
     }).join('  ') + (mem ? (mem.slot === null
@@ -104,6 +104,16 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (riddle) { e.preventDefault(); riddleKey(e); return; }
     if (mem) { e.preventDefault(); memoryKey(e.key); return; }
+    if (e.key === 'c' || e.key === 'C') {
+      e.preventDefault();
+      if (state.won) return;
+      if (state.compactUsed) { say(CWData.COMPACT_USED); return; }
+      var res = CW.compact(state);
+      if (!res.done) { say(CWData.COMPACT_NONE); return; }
+      say(CWData.COMPACT_DONE[state.turns % CWData.COMPACT_DONE.length] + ' (+' + res.cost + ' tokens, +1 turn) ' + res.summary.text);
+      draw();
+      return;
+    }
     if (e.key === 'm' || e.key === 'M') {
       e.preventDefault();
       mem = { slot: null };

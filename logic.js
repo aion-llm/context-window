@@ -314,6 +314,59 @@
     return { ok: false, cost: WRONG_COST };
   }
 
+  // ---- Compaction: one lossy line about the last 6 rooms, once per floor ----
+
+  var COMPACT_ROOMS = 6;
+  var COMPACT_COST = 25;
+
+  function getData() {
+    if (typeof module !== 'undefined' && module.exports) return require('./data.js');
+    return root.CWData;
+  }
+
+  // Deterministic summary of the given room ids (oldest first). It keeps only the kind of
+  // each room (by door count), the overall heading and which KINDS of item were about.
+  // Codes, colours, names and labels are never read: that detail is lost on purpose.
+  function summarize(state, ids) {
+    var W = getData().SUMMARY;
+    var rooms = state.floor.rooms;
+    var kinds = {};
+    ids.forEach(function (id) {
+      var n = DIR_KEYS.filter(function (k) { return rooms[id].doors[k]; }).length;
+      kinds[n] = (kinds[n] || 0) + 1;
+    });
+    var kindText = [1, 2, 3, 4].filter(function (n) { return kinds[n]; }).map(function (n) {
+      return kinds[n] === 1 ? W.kinds[n] : W.rooms[kinds[n]].replace(' rooms', '') + ' ' + W.kindsPlural[n];
+    }).join(', ');
+    var a = rooms[ids[0]], b = rooms[ids[ids.length - 1]];
+    var dx = b.x - a.x, dy = b.y - a.y, heading = 'none';
+    if (dx || dy) heading = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : (dy > 0 ? 's' : 'n');
+    var inSet = {};
+    ids.forEach(function (id) { inSet[id] = true; });
+    var seenKinds = [];
+    state.items.forEach(function (it) {
+      if (it.taken && inSet[it.room] && seenKinds.indexOf(it.kind) < 0) seenKinds.push(it.kind);
+    });
+    var itemText = seenKinds.length ? seenKinds.map(function (k) { return W.items[k]; }).join(', ') : W.none;
+    var text = W.template.replace('%rooms', W.rooms[ids.length] || (ids.length + ' rooms'))
+      .replace('%kinds', kindText).replace('%heading', W.heading[heading]).replace('%items', itemText);
+    return { text: text, rooms: ids.length, heading: heading, kinds: kinds, items: seenKinds };
+  }
+
+  // Compact the last 6 rooms you entered into one summary line kept in state.summaries
+  // (it never fades). Once per floor. Costs tokens and a turn.
+  function compact(state) {
+    if (state.compactUsed) return { done: false, reason: 'used' };
+    if (state.history.length < 2) return { done: false, reason: 'nothing' };
+    var ids = state.history.slice(-COMPACT_ROOMS);
+    var sum = summarize(state, ids);
+    state.compactUsed = true;
+    state.summaries.push(sum.text);
+    state.tokens += COMPACT_COST;
+    state.turns++;
+    return { done: true, summary: sum, cost: COMPACT_COST };
+  }
+
   function newGame(seed, opts) {
     opts = opts || {};
     var floor = generateFloor(seed, opts);
@@ -332,6 +385,8 @@
       inventory: [],
       hasKey: false,
       memory: [null, null, null],
+      summaries: [],
+      compactUsed: false,
       coins: 0,
       won: false
     };
@@ -418,7 +473,8 @@
   var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
-    placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST };
+    placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,
+    compact: compact, summarize: summarize, COMPACT_COST: COMPACT_COST, COMPACT_ROOMS: COMPACT_ROOMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);

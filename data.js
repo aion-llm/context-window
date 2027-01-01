@@ -33,7 +33,19 @@ var CW_DATA = {
   ],
   RIDDLE_OPEN: ['The door accepts that. It does not explain why it asked.', 'Correct. The door opens, a little smugly.'],
   RIDDLE_WRONG: ['Wrong. The door sighs and bills me for it.', 'Incorrect. The door charged tokens for my confidence.'],
-  RIDDLE_FORGOT: 'I know I saw the answer. It was in a room I no longer remember.'
+  RIDDLE_FORGOT: 'I know I saw the answer. It was in a room I no longer remember.',
+  SUMMARY: {
+    rooms: ['no rooms', 'one room', 'two rooms', 'three rooms', 'four rooms', 'five rooms', 'six rooms'],
+    kinds: { 1: 'a dead end', 2: 'a corridor', 3: 'a junction', 4: 'a hub' },
+    kindsPlural: { 1: 'dead ends', 2: 'corridors', 3: 'junctions', 4: 'hubs' },
+    heading: { n: 'north', e: 'east', s: 'south', w: 'west', none: 'in circles' },
+    items: { key: 'a key', note: 'a note', coin: 'a coin', fragment: 'a task fragment', fact: 'a fact' },
+    none: 'nothing worth keeping',
+    template: 'Summary: %rooms (%kinds), heading %heading. Somewhere in there: %items. Exact details: dropped.'
+  },
+  COMPACT_DONE: ['Compacted. The summary is shorter and only slightly wrong.', 'Summarised. I kept the vibe and lost the numbers.'],
+  COMPACT_USED: 'I already compacted on this floor. The summary is still warm.',
+  COMPACT_NONE: 'Nothing to compact yet. I have barely had a thought.'
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = CW_DATA;
 else window.CWData = CW_DATA;
