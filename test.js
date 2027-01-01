@@ -322,8 +322,8 @@ test('memory slots persist across forgetting; invalid writes change nothing', fu
 var D = require('./data.js');
 function riddleGame(seed) { return CW.newGame(seed, { riddles: D.RIDDLES, pools: D.POOLS }); }
 
-test('there are 15 riddles, each with a known kind', function () {
-  assert.strictEqual(D.RIDDLES.length, 15);
+test('there are 30 riddles, each with a known kind', function () {
+  assert.strictEqual(D.RIDDLES.length, 30);
   D.RIDDLES.forEach(function (r) {
     assert.ok(r.kind === 'code' || D.POOLS[r.kind].length >= 4);
     assert.ok(r.q && r.label.indexOf('%a') >= 0 && r.fact.indexOf('%a') >= 0);
@@ -635,6 +635,39 @@ test('share counts carry across floors', function () {
   assert.strictEqual(g.floorNo, 2);
   assert.strictEqual(CW.roomsForgotten(g) >= lost, true);
   assert.ok(/ \d+ rooms? forgotten/.test(CW.shareLine(g)));
+});
+
+test('content: 30 unique riddles, 40 unique log lines, 6 room types with distinct glyphs and names', function () {
+  var qs = {}; D.RIDDLES.forEach(function (r) { qs[r.q] = 1; assert.ok(r.label.indexOf('%a') >= 0 && r.fact.indexOf('%a') >= 0); });
+  assert.strictEqual(Object.keys(qs).length, 30);
+  ['code', 'colour', 'name'].forEach(function (k) { assert.ok(D.RIDDLES.filter(function (r) { return r.kind === k; }).length >= 8); });
+  assert.strictEqual(D.LOG_LINES.length, 40);
+  assert.strictEqual(new Set(D.LOG_LINES).size, 40);
+  D.LOG_LINES.forEach(function (l) { assert.ok(l.indexOf('%r') >= 0, l); });
+  assert.strictEqual(D.ROOM_TYPES.length, 6);
+  assert.strictEqual(new Set(D.ROOM_TYPES.map(function (t) { return t.glyph; })).size, 6);
+  assert.strictEqual(new Set(D.ROOM_TYPES.map(function (t) { return t.name; })).size, 6);
+  var reserved = '@>?=:-|#kKnN$fx!';
+  D.ROOM_TYPES.forEach(function (t) { assert.ok(t.glyph.length === 1 && reserved.indexOf(t.glyph) < 0); });
+});
+
+test('room types are deterministic per seed and room, and all six appear', function () {
+  var seen = {};
+  for (var id = 0; id < 120; id++) {
+    assert.strictEqual(CW.roomType(9, id), CW.roomType(9, id));
+    seen[CW.roomType(9, id).glyph] = 1;
+  }
+  assert.strictEqual(Object.keys(seen).length, 6);
+});
+
+test('a remembered plain room shows its type glyph on the map', function () {
+  var g = CW.newGame(12);
+  g.items = [];
+  var dir = ['n', 'e', 's', 'w'].filter(function (d) { return g.floor.rooms[g.pos].doors[d]; })[0];
+  var from = g.pos;
+  CW.move(g, dir);
+  assert.notStrictEqual(g.pos, g.floor.exit);
+  assert.ok(CW.renderView(g).indexOf(CW.roomType(g.seed, from).glyph) >= 0);
 });
 
 console.log(passed + ' tests passed');

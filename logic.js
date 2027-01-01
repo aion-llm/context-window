@@ -141,6 +141,12 @@
     return 20 + Math.floor(rng((seed * 131 + id * 7919) >>> 0)() * 40);
   }
 
+  // Room type (glyph and name from data.js): fixed per (seed, room), flavour only.
+  function roomType(seed, id) {
+    var types = getData().ROOM_TYPES;
+    return types[Math.floor(rng((seed * 257 + id * 104729 + 11) >>> 0)() * types.length)];
+  }
+
   // ---- Items: a key, notes, coins, a task fragment ----
 
   var ITEM_GLYPH = { key: 'k', note: 'n', coin: '$', fragment: 'f', fact: '!', mimic: 'x' };
@@ -603,7 +609,7 @@
         var r = floor.rooms[y * floor.width + x];
         var ch = ' ';
         if (r.id === state.pos) ch = '@';
-        else if (inWindow[r.id]) ch = r.id === floor.exit ? '>' : itemGlyph(state, r.id) || '#';
+        else if (inWindow[r.id]) ch = r.id === floor.exit ? '>' : itemGlyph(state, r.id) || roomType(state.seed, r.id).glyph;
         else if (been[r.id]) ch = '?';
         else ch = glimpse(state, r.id) || ' ';
         var known = inWindow[r.id];
@@ -621,7 +627,7 @@
     return lines.join('\n');
   }
 
-  var api = { dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
+  var api = { roomType: roomType, dailySeed: dailySeed, shareLine: shareLine, roomsForgotten: roomsForgotten, mimicsBelieved: mimicsBelieved, freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,

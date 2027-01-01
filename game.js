@@ -137,7 +137,9 @@
     }
     if (!res.moved && res.reason === 'locked') { say(CWData.LOCKED[state.turns % CWData.LOCKED.length]); return; }
     if (!res.moved) { say(WALL[wallN++ % WALL.length]); return; }
+    var quiet = !res.got.length && !res.portal;
     say(STEP[state.turns % STEP.length].replace('%d', NAMES[dir]) + ' (+' + res.cost + ' tokens)' +
+      (quiet ? ' ' + CW.pick(CWData.LOG_LINES, state.seed, state.turns).split('%r').join(CW.roomType(state.seed, res.id).name) : '') +
       pickupText(res.got) + portalText(res) +
       (CW.forgotten(state).length > before ? ' ' + FORGET[state.turns % FORGET.length] : '') +
       (res.doorsForgotten ? ' A door I opened closed itself again. I never opened it. (I did.)' : ''));
