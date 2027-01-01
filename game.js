@@ -3,6 +3,7 @@
   var screen = document.getElementById('screen');
   var log = document.getElementById('log');
   var inv = document.getElementById('inv');
+  var memEl = document.getElementById('mem');
   var hud = document.getElementById('hud');
   var params = new URLSearchParams(location.search);
   var seed = parseInt(params.get('seed'), 10);
@@ -18,6 +19,7 @@
   var STEP = ['I went %d. Confident it was the right call.', 'Moving %d. I have this fully under control.', 'Heading %d. I recall exactly why.', 'Going %d. This is the optimal route, probably.'];
   var FORGET = ['A room slipped out of my window. I remember it perfectly. (It is now a ?.)', 'I have no gaps in my memory. Something just turned into a ?.', 'Nothing was forgotten. One room is a ? for unrelated reasons.'];
   var wallN = 0;
+  var mem = null; // null, or { slot: null|0..2 } while the memory file is open
 
   function draw() {
     screen.textContent = '';
@@ -30,9 +32,14 @@
       } else if (part) screen.appendChild(document.createTextNode(part));
     });
     var held = Object.keys(CW.remembered(state)).length;
-    inv.textContent = 'notes in window: ' + (CW.inventory(state).map(function (e) {
-      return '[' + CW.ITEM_GLYPH[e.kind] + '] ' + e.label;
+    inv.textContent = 'notes in window: ' + (CW.inventory(state).map(function (e, i) {
+      return (mem && mem.slot !== null ? (i + 1) + ':' : '') + '[' + CW.ITEM_GLYPH[e.kind] + '] ' + e.label;
     }).join('  ') || 'none');
+    memEl.textContent = 'memory file: ' + state.memory.map(function (m, i) {
+      return (i + 1) + '=' + (m === null ? '(empty)' : m);
+    }).join('  ') + (mem ? (mem.slot === null
+      ? '  | MEMORY OPEN: press 1-3 for a slot, m or Esc to close'
+      : '  | slot ' + (mem.slot + 1) + ': press the number of an entry to write it (overwriting costs a turn)') : '');
     hud.textContent = 'floor 1 | tokens ' + state.tokens + ' | turn ' + state.turns +
       ' | window ' + held + '/' + state.windowSize + ' rooms | forgotten ' + CW.forgotten(state).length;
   }
@@ -56,8 +63,31 @@
     draw();
   }
 
+  function memoryKey(key) {
+    if (key === 'm' || key === 'M' || key === 'Escape') { mem = null; say('Memory file closed. Everything important is in there. Probably.'); draw(); return; }
+    var n = parseInt(key, 10);
+    if (mem.slot === null) {
+      if (n >= 1 && n <= CW.MEMORY_SLOTS) { mem.slot = n - 1; say(CW.inventory(state).length ? 'Slot ' + n + ' selected. Pick an entry by number.' : 'Slot ' + n + ' selected, but I have nothing readable to write. I remember plenty, though.'); draw(); }
+      return;
+    }
+    if (n >= 1 && n <= CW.inventory(state).length) {
+      var res = CW.writeMemory(state, mem.slot, n - 1);
+      say('Wrote "' + res.text + '" to slot ' + (mem.slot + 1) + ' (+' + res.cost + ' tokens' + (res.overwrote ? ', overwrote the old note, +1 turn' : '') + '). It will never be forgotten. Unlike rooms.');
+      mem = null;
+      draw();
+    }
+  }
+
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (mem) { e.preventDefault(); memoryKey(e.key); return; }
+    if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      mem = { slot: null };
+      say('Opening the memory file. Three slots. I will use them wisely.');
+      draw();
+      return;
+    }
     var dir = MOVES[e.key];
     if (!dir) return;
     e.preventDefault();
