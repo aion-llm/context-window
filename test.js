@@ -569,4 +569,36 @@ test('a mimic looks like the real thing until its real twin room is remembered',
   assert.ok(CW.renderView(g).indexOf('K') < 0, 'forgotten: no real cue');
 });
 
+test('a fresh session keeps exactly the memory slots and nothing else', function () {
+  var old = CW.newGame(11, { riddles: [], pools: {} });
+  old.memory = ['door code 123', null, 'key is north'];
+  old.tokens = 999; old.hearts = 0; old.dead = true; old.hasKey = true; old.coins = 4; old.floorNo = 3;
+  old.summaries.push('x');
+  var g = CW.freshSession(12, old);
+  assert.deepStrictEqual(g.notes, ['door code 123', null, 'key is north']);
+  assert.deepStrictEqual(g.memory, g.notes);
+  assert.notStrictEqual(g.memory, old.memory, 'a copy, not the same array');
+  assert.strictEqual(g.floorNo, 1);
+  assert.strictEqual(g.hearts, CW.HEARTS);
+  assert.strictEqual(g.dead, false);
+  assert.strictEqual(g.hasKey, false);
+  assert.strictEqual(g.coins, 0);
+  assert.deepStrictEqual(g.summaries, []);
+  assert.deepStrictEqual(g.inventory, []);
+  assert.strictEqual(g.baseSeed, 12);
+  var first = CW.freshSession(5, null);
+  assert.deepStrictEqual(first.notes, []);
+  assert.deepStrictEqual(first.memory, [null, null, null]);
+});
+
+test('best-floor record uses its own key and never goes down', function () {
+  assert.strictEqual(CW.BEST_KEY, 'context-window:best-floor');
+  var g = CW.newGame(1, { riddles: [], pools: {} });
+  g.floorNo = 3;
+  assert.strictEqual(CW.bestFloor(null, g), 3);
+  assert.strictEqual(CW.bestFloor('5', g), 5);
+  assert.strictEqual(CW.bestFloor('junk', g), 3);
+  assert.strictEqual(CW.bestFloor('2', null), 2);
+});
+
 console.log(passed + ' tests passed');

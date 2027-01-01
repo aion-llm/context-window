@@ -449,19 +449,46 @@
       coins: 0,
       hearts: HEARTS,
       dead: false,
-      won: false
+      won: false,
+      notes: [], // notes from the last session: what the three memory slots held when it ended
+      forgottenBefore: 0, // rooms forgotten on earlier floors of this run
+      mimicsBefore: 0 // mimics believed on earlier floors of this run
     };
+  }
+
+  // A fresh session after the run ends: floor 1 again, and ONLY the memory slots survive.
+  // They come back as state.notes (shown at the start) and stay in the slots.
+  function freshSession(baseSeed, prev, opts) {
+    var g = newGame(baseSeed, opts);
+    if (prev) {
+      g.notes = prev.memory.slice();
+      g.memory = prev.memory.slice();
+    }
+    return g;
+  }
+
+  // Best floor record: pure helpers, storage itself lives in game.js.
+  var BEST_KEY = 'context-window:best-floor';
+  function bestFloor(stored, state) {
+    var old = parseInt(stored, 10);
+    if (!(old >= 0)) old = 0;
+    return Math.max(old, state ? state.floorNo : 0);
   }
 
   // Take the DEPLOY portal: a fresh floor. Memory slots, hearts, coins, tokens and turns
   // carry over; the key, fragment, notes, doors and summaries do not.
   function descend(state) {
+    var lostBefore = state.forgottenBefore + forgotten(state).length;
+    var mimicsBefore = state.mimicsBefore + state.items.filter(function (it) { return it.kind === 'mimic' && it.taken; }).length;
     var next = newGame(state.baseSeed, Object.assign({}, state.opts, { floor: state.floorNo + 1, windowSize: undefined }));
     next.tokens += state.tokens;
     next.turns = state.turns + 1;
     next.memory = state.memory;
     next.hearts = state.hearts;
     next.coins = state.coins;
+    next.notes = state.notes;
+    next.forgottenBefore = lostBefore;
+    next.mimicsBefore = mimicsBefore;
     Object.keys(next).forEach(function (k) { state[k] = next[k]; });
     return state;
   }
@@ -573,7 +600,7 @@
     return lines.join('\n');
   }
 
-  var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
+  var api = { freshSession: freshSession, bestFloor: bestFloor, BEST_KEY: BEST_KEY, rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, placeMimics: placeMimics, HEARTS: HEARTS, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,
