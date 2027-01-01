@@ -625,6 +625,13 @@ test('share line format: floor, hearts left, rooms forgotten, mimics believed', 
   assert.strictEqual(CW.shareLine(g), 'context-window: floor 4, 1 heart left, 0 rooms forgotten, 0 mimics believed');
 });
 
+test('a daily run says so in the share line', function () {
+  var g = CW.newGame(3);
+  g.floorNo = 2; g.hearts = 3;
+  assert.ok(/^context-window: floor 2,/.test(CW.shareLine(g)));
+  assert.ok(/^context-window daily 2027-01-01: floor 2, 3 hearts left,/.test(CW.shareLine(g, '2027-01-01')));
+});
+
 test('share counts carry across floors', function () {
   var g = CW.newGame(3, { riddles: [], pools: {} });
   g.history = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];

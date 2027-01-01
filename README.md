@@ -35,6 +35,7 @@ same dungeon for everyone, picked from the UTC date). Open a link with
   three memory slots comes along, shown as notes from the last session.
   Press **c** to copy the share line, for example
   `context-window: floor 4, 2 hearts left, 3 rooms forgotten, 1 mimic believed`.
+  A daily run adds its date: `context-window daily 2027-01-01: floor 4, ...`.
 
 Your best floor is kept in this browser (`localStorage`). Nothing is sent
 anywhere.

@@ -9,6 +9,7 @@
   var footer = document.querySelector('.status');
   var seedParam = parseInt(params.get('seed'), 10);
   var state = null;
+  var dailyDate = null; // set while a daily run is on, so the share line can say so
   var screenMode = 'start'; // 'start', 'play' or 'ended'
   var best = 0;
   try { best = CW.bestFloor(localStorage.getItem(CW.BEST_KEY), null); } catch (err) { best = 0; }
@@ -43,7 +44,8 @@
     var have = notes.filter(function (n) { return n !== null; });
     return have.length ? CWData.NOTES_HEAD + '\n' + notes.map(function (n, i) { return '  ' + (i + 1) + ': ' + (n === null ? '(empty)' : n); }).join('\n') : CWData.NOTES_NONE;
   }
-  function begin(baseSeed, prev) {
+  function begin(baseSeed, prev, daily) {
+    dailyDate = daily ? todayUtc() : null;
     state = CW.freshSession(baseSeed, prev, { riddles: CWData.RIDDLES, pools: CWData.POOLS });
     screenMode = 'play';
     riddle = null; mem = null;
@@ -65,7 +67,7 @@
     saveBest();
     hud.textContent = 'session ended | floor ' + state.floorNo + ' | best floor ' + best;
     screen.textContent = (state.won ? CWData.WIN_SCREEN : CWData.ENDED_SCREEN) + '\n\n' + notesText(state.memory) + '\n\nBest floor so far: ' + best + '.';
-    shareText.textContent = CW.shareLine(state);
+    shareText.textContent = CW.shareLine(state, dailyDate);
     share.hidden = false;
     footer.textContent = CWData.LEGEND_ENDED;
     say(state.won ? CWData.WIN : CWData.ENDED_LOG);
@@ -190,12 +192,12 @@
     if (e.target && e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
     if (screenMode === 'start') {
       if (e.key === '1') { e.preventDefault(); begin(newSeed(), null); }
-      if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), null); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }
+      if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), null, true); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }
       return;
     }
     if (screenMode === 'ended') {
       if (e.key === '1') { e.preventDefault(); begin(newSeed(), state); }
-      if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), state); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }
+      if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), state, true); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }
       if (e.key === 'c' || e.key === 'C') { e.preventDefault(); copyShare(); }
       return;
     }

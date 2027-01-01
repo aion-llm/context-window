@@ -492,8 +492,8 @@
     return state.mimicsBefore + state.items.filter(function (it) { return it.kind === 'mimic' && it.taken; }).length;
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-  function shareLine(state) {
-    return 'context-window: floor ' + state.floorNo + ', ' + plural(state.hearts, 'heart', 'hearts') + ' left, ' +
+  function shareLine(state, day) {
+    return 'context-window' + (day ? ' daily ' + day : '') + ': floor ' + state.floorNo + ', ' + plural(state.hearts, 'heart', 'hearts') + ' left, ' +
       plural(roomsForgotten(state), 'room', 'rooms') + ' forgotten, ' + plural(mimicsBelieved(state), 'mimic', 'mimics') + ' believed';
   }
 
