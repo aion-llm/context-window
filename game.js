@@ -6,9 +6,45 @@
   var memEl = document.getElementById('mem');
   var hud = document.getElementById('hud');
   var params = new URLSearchParams(location.search);
-  var seed = parseInt(params.get('seed'), 10);
-  if (!(seed >= 0)) seed = Math.floor(Math.random() * 1e6);
-  var state = CW.newGame(seed, { riddles: CWData.RIDDLES, pools: CWData.POOLS });
+  var footer = document.querySelector('.status');
+  var seedParam = parseInt(params.get('seed'), 10);
+  var state = null;
+  var screenMode = 'start'; // 'start', 'play' or 'ended'
+  var best = 0;
+  try { best = CW.bestFloor(localStorage.getItem(CW.BEST_KEY), null); } catch (err) { best = 0; }
+
+  function newSeed() { return seedParam >= 0 ? seedParam : Math.floor(Math.random() * 1e6); }
+  function saveBest() {
+    best = CW.bestFloor(String(best), state);
+    try { localStorage.setItem(CW.BEST_KEY, String(best)); } catch (err) { /* private mode: fine */ }
+  }
+  function notesText(notes) {
+    var have = notes.filter(function (n) { return n !== null; });
+    return have.length ? CWData.NOTES_HEAD + '\n' + notes.map(function (n, i) { return '  ' + (i + 1) + ': ' + (n === null ? '(empty)' : n); }).join('\n') : CWData.NOTES_NONE;
+  }
+  function begin(baseSeed, prev) {
+    state = CW.freshSession(baseSeed, prev, { riddles: CWData.RIDDLES, pools: CWData.POOLS });
+    screenMode = 'play';
+    riddle = null; mem = null;
+    footer.textContent = CWData.LEGEND_PLAY;
+    document.querySelector('.title').textContent = 'agent@context-window: ~/floor-1';
+    draw();
+    say((state.notes.some(function (n) { return n !== null; }) ? CWData.NOTES_LOG : 'I have read the task and fully understood it. Arrows or WASD to move.'));
+  }
+  function showStart() {
+    screenMode = 'start';
+    hud.textContent = 'best floor ' + best;
+    screen.textContent = CWData.TITLE_ART + '\n\n' + CWData.START_TEXT;
+    footer.textContent = CWData.LEGEND_START;
+  }
+  function showEnded() {
+    screenMode = 'ended';
+    saveBest();
+    hud.textContent = 'session ended | floor ' + state.floorNo + ' | best floor ' + best;
+    screen.textContent = (state.won ? CWData.WIN_SCREEN : CWData.ENDED_SCREEN) + '\n\n' + notesText(state.memory) + '\n\nBest floor so far: ' + best + '.';
+    footer.textContent = CWData.LEGEND_ENDED;
+    say(state.won ? CWData.WIN : CWData.ENDED_LOG);
+  }
 
   var MOVES = {
     ArrowUp: 'n', ArrowRight: 'e', ArrowDown: 's', ArrowLeft: 'w',
@@ -61,6 +97,7 @@
     return '';
   }
   function say(text) { log.textContent = text; }
+  function endIfOver() { if (state.dead || state.won) { saveBest(); draw(); footer.textContent = CWData.LEGEND_OVER; say(log.textContent + ' ' + CWData.PRESS_ENTER); } }
 
   function step(dir) {
     if (state.won || state.dead) return;
@@ -80,6 +117,7 @@
       (res.doorsForgotten ? ' A door I opened closed itself again. I never opened it. (I did.)' : ''));
     draw();
     document.querySelector('.title').textContent = 'agent@context-window: ~/floor-' + state.floorNo;
+    endIfOver();
   }
 
   function memoryKey(key) {
@@ -113,6 +151,18 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (screenMode === 'start') {
+      if (e.key === '1') { e.preventDefault(); begin(newSeed(), null); }
+      return;
+    }
+    if (screenMode === 'ended') {
+      if (e.key === '1') { e.preventDefault(); begin(newSeed(), state); }
+      return;
+    }
+    if (state.dead || state.won) {
+      if (e.key === 'Enter') { e.preventDefault(); showEnded(); }
+      return;
+    }
     if (riddle) { e.preventDefault(); riddleKey(e); return; }
     if (mem) { e.preventDefault(); memoryKey(e.key); return; }
     if (e.key === 'c' || e.key === 'C') {
@@ -138,6 +188,6 @@
     step(dir);
   });
 
-  draw();
-  say('I have read the task and fully understood it. Arrows or WASD to move.');
+  if (seedParam >= 0) begin(seedParam, null);
+  else { showStart(); say(CWData.START_LOG); }
 })();
