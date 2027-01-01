@@ -455,4 +455,29 @@ test('a fresh game allows compaction again (per floor)', function () {
   assert.strictEqual(CW.compact(g2).done, true);
 });
 
+test('opened riddle doors close again when their rooms leave the window', function () {
+  var g = riddleGame(7), d = g.riddleDoors[0];
+  d.open = true;
+  g.history = [d.a, d.b];
+  assert.strictEqual(CW.forgetDoors(g), 0);
+  assert.strictEqual(d.open, true);
+  var other = g.floor.rooms.map(function (r) { return r.id; }).filter(function (id) { return id !== d.a && id !== d.b; })[0];
+  for (var i = 0; i < g.windowSize; i++) g.history.push(other);
+  assert.ok(!CW.remembered(g)[d.a] && !CW.remembered(g)[d.b]);
+  assert.strictEqual(CW.forgetDoors(g), 1);
+  assert.strictEqual(d.open, false);
+});
+
+test('wrong-answer lines: 6+ variants, deterministic per seed and turn', function () {
+  var data = require('./data.js');
+  assert.ok(data.RIDDLE_WRONG.length >= 6);
+  var seen = {};
+  for (var t = 0; t < 60; t++) {
+    var a = CW.pick(data.RIDDLE_WRONG, 7, t);
+    assert.strictEqual(a, CW.pick(data.RIDDLE_WRONG, 7, t));
+    seen[a] = true;
+  }
+  assert.ok(Object.keys(seen).length >= 6);
+});
+
 console.log(passed + ' tests passed');

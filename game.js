@@ -67,7 +67,8 @@
     if (!res.moved) { say(WALL[wallN++ % WALL.length]); return; }
     say(STEP[state.turns % STEP.length].replace('%d', NAMES[dir]) + ' (+' + res.cost + ' tokens)' +
       pickupText(res.got) + (state.won ? ' Found the exit. I planned this.' : '') +
-      (CW.forgotten(state).length > before ? ' ' + FORGET[state.turns % FORGET.length] : ''));
+      (CW.forgotten(state).length > before ? ' ' + FORGET[state.turns % FORGET.length] : '') +
+      (res.doorsForgotten ? ' A door I opened closed itself again. I never opened it. (I did.)' : ''));
     draw();
   }
 
@@ -94,7 +95,7 @@
       var dir = riddle.dir;
       riddle = null;
       if (res.ok) { say(CWData.RIDDLE_OPEN[state.turns % CWData.RIDDLE_OPEN.length]); step(dir); }
-      else { say(CWData.RIDDLE_WRONG[state.turns % CWData.RIDDLE_WRONG.length] + ' (+' + res.cost + ' tokens) ' + CWData.RIDDLE_FORGOT); draw(); }
+      else { say(CW.pick(CWData.RIDDLE_WRONG, state.seed, state.turns) + ' (+' + res.cost + ' tokens) ' + CWData.RIDDLE_FORGOT); draw(); }
       return;
     }
     if (e.key.length === 1 && riddle.text.length < 24) { riddle.text += e.key; draw(); }

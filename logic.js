@@ -367,6 +367,21 @@
     return { done: true, summary: sum, cost: COMPACT_COST };
   }
 
+  // Deterministic line choice from a list: same (seed, turn) gives the same line.
+  function pick(list, seed, turn) {
+    return list[Math.floor(rng(((seed >>> 0) * 31 + (turn >>> 0) * 977 + 5) >>> 0)() * list.length)];
+  }
+
+  // Riddle doors you opened forget they were opened once neither of their rooms is in the window.
+  function forgetDoors(state) {
+    var inWindow = remembered(state);
+    var closed = 0;
+    (state.riddleDoors || []).forEach(function (d) {
+      if (d.open && !inWindow[d.a] && !inWindow[d.b]) { d.open = false; closed++; }
+    });
+    return closed;
+  }
+
   function newGame(seed, opts) {
     opts = opts || {};
     var floor = generateFloor(seed, opts);
@@ -407,7 +422,8 @@
     state.turns++;
     state.history.push(id);
     if (id === state.floor.exit) state.won = true;
-    return { moved: true, id: id, cost: cost, got: pickUp(state) };
+    var got = pickUp(state);
+    return { moved: true, id: id, cost: cost, got: got, doorsForgotten: forgetDoors(state) };
   }
 
   // Rooms currently held in the context window: the last `windowSize` entries.
@@ -474,7 +490,7 @@
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
     placeItems: placeItems, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH,
     placeRiddleDoors: placeRiddleDoors, doorBetween: doorBetween, answerDoor: answerDoor, WRONG_COST: WRONG_COST,
-    compact: compact, summarize: summarize, COMPACT_COST: COMPACT_COST, COMPACT_ROOMS: COMPACT_ROOMS };
+    pick: pick, forgetDoors: forgetDoors, compact: compact, summarize: summarize, COMPACT_COST: COMPACT_COST, COMPACT_ROOMS: COMPACT_ROOMS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);

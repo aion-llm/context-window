@@ -32,7 +32,16 @@ var CW_DATA = {
     { kind: 'name', q: 'The door asks the name of the plant that runs this office.', label: 'the plant is %a', fact: 'A plant named %a has a tiny badge reading "Director". It outranks me.' }
   ],
   RIDDLE_OPEN: ['The door accepts that. It does not explain why it asked.', 'Correct. The door opens, a little smugly.'],
-  RIDDLE_WRONG: ['Wrong. The door sighs and bills me for it.', 'Incorrect. The door charged tokens for my confidence.'],
+  RIDDLE_WRONG: [
+    'Wrong. The door sighs and bills me for it.',
+    'Incorrect. The door charged tokens for my confidence.',
+    'Not that. The door says it has heard worse, but not lately.',
+    'The door rejects my answer and keeps the receipt.',
+    'Nope. I said it with total confidence, which the door ignores.',
+    'Wrong again, or wrong for the first time. Hard to tell from here.',
+    'The door blinks slowly. That was an invoice, not a hint.',
+    'Denied. The door suggests I check my notes. My notes suggest I check the door.'
+  ],
   RIDDLE_FORGOT: 'I know I saw the answer. It was in a room I no longer remember.',
   SUMMARY: {
     rooms: ['no rooms', 'one room', 'two rooms', 'three rooms', 'four rooms', 'five rooms', 'six rooms'],
