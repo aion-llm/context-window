@@ -134,7 +134,66 @@
     return lines.join('\n');
   }
 
-  var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor };
+  // ---- Game state: movement and token cost ----
+
+  // Tokens a room costs to enter: 20..59, fixed per (seed, room).
+  function roomCost(seed, id) {
+    return 20 + Math.floor(rng((seed * 131 + id * 7919) >>> 0)() * 40);
+  }
+
+  function newGame(seed, opts) {
+    opts = opts || {};
+    var floor = generateFloor(seed, opts);
+    return {
+      seed: seed,
+      floor: floor,
+      pos: floor.start,
+      tokens: roomCost(seed, floor.start),
+      turns: 0,
+      history: [floor.start], // every room entered, oldest first
+      windowSize: opts.windowSize || 12,
+      won: false
+    };
+  }
+
+  // Try to walk one step. Returns { moved, reason, cost }. Mutates state.
+  function move(state, dir) {
+    var d = DIRS[dir];
+    var room = state.floor.rooms[state.pos];
+    if (!d || !room.doors[dir]) return { moved: false, reason: 'wall', cost: 0 };
+    var id = (room.y + d.dy) * state.floor.width + (room.x + d.dx);
+    var cost = roomCost(state.seed, id);
+    state.pos = id;
+    state.tokens += cost;
+    state.turns++;
+    state.history.push(id);
+    if (id === state.floor.exit) state.won = true;
+    return { moved: true, id: id, cost: cost };
+  }
+
+  // What the agent sees for now: '@' here, '>' the exit once entered,
+  // '#' rooms already entered, blank for the rest.
+  function renderView(state) {
+    var floor = state.floor;
+    var been = {};
+    state.history.forEach(function (id) { been[id] = true; });
+    var lines = [];
+    for (var y = 0; y < floor.height; y++) {
+      var row = '', below = '';
+      for (var x = 0; x < floor.width; x++) {
+        var r = floor.rooms[y * floor.width + x];
+        var ch = r.id === state.pos ? '@' : !been[r.id] ? ' ' : r.id === floor.exit ? '>' : '#';
+        row += ch + (been[r.id] && r.doors.e ? '-' : ' ');
+        below += (been[r.id] && r.doors.s ? '|' : ' ') + ' ';
+      }
+      lines.push(row);
+      if (y < floor.height - 1) lines.push(below);
+    }
+    return lines.join('\n');
+  }
+
+  var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
+    roomCost: roomCost, newGame: newGame, move: move, renderView: renderView };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);
