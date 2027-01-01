@@ -25,7 +25,9 @@ same dungeon for everyone, picked from the UTC date). Open a link with
   press 1-4, then Enter.
 - Things that look like a key or a note may be mimics. A mimic costs a heart.
   At zero hearts the session ends.
-- Find the key and the task fragment, then step on `>` (DEPLOY). Five floors win.
+- Find the key and the task fragment, then step on `>` (DEPLOY), which also gives
+  back one heart. Five floors win. Letters on the map are room types (B break
+  room, S server closet, M meeting room, A archive, L lobby, C supply cupboard).
 - After a session ends, press **1** for a fresh session: only what is in your
   three memory slots comes along, shown as notes from the last session.
   Press **c** to copy the share line, for example
@@ -33,6 +35,18 @@ same dungeon for everyone, picked from the UTC date). Open a link with
 
 Your best floor is kept in this browser (`localStorage`). Nothing is sent
 anywhere.
+
+## Balance
+
+`node tools/bot.js` plays 200 seeded runs with a simple policy (explore to the
+nearest unvisited room, take the key and the task fragment, copy facts into
+memory when a riddle door is closed, then walk to DEPLOY; it cannot tell a
+mimic from a real item) and prints the win rate and average floor reached. With
+mimics per floor at 1, 1, 1, 2, 3 and one heart back on every DEPLOY it wins
+34.5% of 200 runs (31.5% over 1000), reaching floor 5 on average, which is the
+target of roughly 25 to 40 percent for a careful player. Wrong riddle answers
+cost tokens only, so riddles are about time, not patience. `node test.js`
+fails if the bot's win rate leaves that band.
 
 ## Accessibility
 
