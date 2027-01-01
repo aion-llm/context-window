@@ -12,13 +12,31 @@
     <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="title">agent@context-window: ~/floor-1</span>
   </header>
-  <div id="hud" class="hud" aria-hidden="true"></div>
+  <div id="hud" class="hud"></div>
   <pre id="screen" class="screen" aria-hidden="true">Booting agent...
 I remember everything. (I do not.)</pre>
   <div id="inv" class="inv" aria-label="inventory: entries fade when their room is forgotten"></div>
-  <div id="mem" class="inv" aria-live="polite"></div>
+  <div id="mem" class="inv"></div>
   <p id="share" class="share" hidden>share: <span id="shareText"></span> <button id="copy" type="button">copy (c)</button></p>
-  <div id="log" class="log" aria-live="polite"></div>
+  <div id="log" class="log" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="touch" class="touch" aria-label="touch controls">
+    <div class="dpad">
+      <button type="button" class="up" data-key="ArrowUp" aria-label="move north">&#9650;</button>
+      <button type="button" class="left" data-key="ArrowLeft" aria-label="move west">&#9664;</button>
+      <button type="button" class="right" data-key="ArrowRight" aria-label="move east">&#9654;</button>
+      <button type="button" class="down" data-key="ArrowDown" aria-label="move south">&#9660;</button>
+    </div>
+    <div class="acts">
+      <button type="button" data-key="m">memory</button>
+      <button type="button" data-key="c">compact</button>
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="Enter">Enter</button>
+      <button type="button" data-key="Escape">Esc</button>
+    </div>
+  </div>
   <footer class="status"></footer>
 </main>
 <script src="data.js"></script>

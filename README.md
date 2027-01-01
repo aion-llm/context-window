@@ -34,6 +34,17 @@ same dungeon for everyone, picked from the UTC date). Open a link with
 Your best floor is kept in this browser (`localStorage`). Nothing is sent
 anywhere.
 
+## Accessibility
+
+Everything works from the keyboard (Tab never gets trapped, focus is visible),
+only the event log is a polite live region, and animation is switched off under
+`prefers-reduced-motion`. On touch devices (coarse pointer) an on-screen d-pad
+and memory/compact/number/Enter/Esc buttons appear; they press the same keys.
+Contrast of the amber palette (WCAG ratios, checked by `node test.js`, which
+requires at least 4.5:1): amber `#ffb000` on the window 10.56, on the panel
+10.02, on the title bar 7.57; dim amber `#bd8200` on the window 5.86, on the
+panel 5.56; window colour on amber buttons 10.56.
+
 ## Run it
 
 Open `index.html` in a browser. No build step, no dependencies, no network.

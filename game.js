@@ -177,8 +177,18 @@
     if (e.key.length === 1 && riddle.text.length < 24) { riddle.text += e.key; draw(); }
   }
 
+  // On-screen buttons press the same keys as the keyboard.
+  Array.prototype.forEach.call(document.querySelectorAll('#touch button'), function (b) {
+    b.addEventListener('click', function () {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: b.getAttribute('data-key'), bubbles: true }));
+      b.blur(); // so a hardware Enter goes to the game, not to this button again
+    });
+  });
+
   document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return; // never trap focus
+    // A focused button keeps its own Enter/Space (the copy button, a tabbed-to touch button).
+    if (e.target && e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
     if (screenMode === 'start') {
       if (e.key === '1') { e.preventDefault(); begin(newSeed(), null); }
       if (e.key === '2') { e.preventDefault(); begin(dailyNumber(), null); say(CWData.DAILY_LOG.replace('%d', todayUtc()) + ' ' + log.textContent); }

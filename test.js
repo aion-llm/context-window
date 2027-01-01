@@ -670,4 +670,50 @@ test('a remembered plain room shows its type glyph on the map', function () {
   assert.ok(CW.renderView(g).indexOf(CW.roomType(g.seed, from).glyph) >= 0);
 });
 
+// ---- Accessibility (reads the real files) ----
+var fs = require('fs');
+var css = fs.readFileSync('./style.css', 'utf8');
+var html = fs.readFileSync('./index.html', 'utf8');
+function lum(hex) {
+  var c = [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16) / 255; }).map(function (v) {
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function cssVar(name) { return new RegExp('--' + name + ':(#[0-9a-fA-F]{6})').exec(css)[1]; }
+
+test('amber palette contrast is at least 4.5:1 against every background it sits on', function () {
+  var bg = cssVar('bg'), panel = cssVar('panel'), bar = cssVar('bar'), amber = cssVar('amber'), dim = cssVar('dim');
+  [[amber, bg], [amber, panel], [amber, bar], [dim, bg], [dim, panel], [bg, amber]].forEach(function (p) {
+    assert.ok(ratio(p[0], p[1]) >= 4.5, p[0] + ' on ' + p[1] + ' = ' + ratio(p[0], p[1]).toFixed(2));
+  });
+  assert.ok(Math.abs(ratio('#000000', '#ffffff') - 21) < 1e-9);
+});
+
+test('no dimmed text: forgotten rooms use the dim colour without opacity', function () {
+  assert.ok(!/opacity\s*:\s*\.[0-9]/.test(css));
+});
+
+test('only the log is a live region, and it is polite', function () {
+  var live = html.match(/aria-live="[a-z]+"/g) || [];
+  assert.deepStrictEqual(live, ['aria-live="polite"']);
+  assert.ok(/id="log"[^>]*aria-live="polite"/.test(html));
+  assert.ok(!/aria-live=[^>]*assertive/.test(html));
+});
+
+test('touch controls: d-pad, memory, compact, shown only for coarse pointers, reduced motion honoured', function () {
+  ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'm', 'c'].forEach(function (k) {
+    assert.ok(html.indexOf('data-key="' + k + '"') >= 0, k);
+  });
+  assert.ok(/\.touch \{ display:none; \}/.test(css));
+  var m = css.match(/@media \(pointer: coarse\) \{[\s\S]*?\n\}/);
+  assert.ok(m && /\.touch \{ display:flex/.test(m[0]));
+  assert.ok(/prefers-reduced-motion: reduce[\s\S]*animation:none/.test(css));
+  assert.ok(/button:focus-visible/.test(css));
+  (html.match(/<button[^>]*data-key="[^"]*"[^>]*>[^<]*/g) || []).forEach(function (b) {
+    assert.ok(/aria-label=/.test(b) || />\s*[^<\s]/.test(b), 'button has a name: ' + b);
+  });
+});
+
 console.log(passed + ' tests passed');
