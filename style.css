@@ -23,3 +23,4 @@ body { min-height:100vh; display:flex; align-items:center; justify-content:cente
 @media (prefers-reduced-motion: no-preference) {
   .lost { transition: opacity .6s; }
 }
+.inv { padding:6px 14px; border-top:1px dashed var(--dim); font-size:13px; min-height:2em; }

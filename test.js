@@ -97,7 +97,9 @@ test('room cost is stable per seed and room', function () {
 
 test('reaching the exit wins', function () {
   var g = CW.newGame(5);
-  bfsPath(g.floor, g.floor.start, g.floor.exit).forEach(function (d) { CW.move(g, d); });
+  var key = g.items.filter(function (i) { return i.kind === 'key'; })[0].room;
+  bfsPath(g.floor, g.floor.start, key).forEach(function (d) { CW.move(g, d); });
+  bfsPath(g.floor, key, g.floor.exit).forEach(function (d) { CW.move(g, d); });
   assert.strictEqual(g.pos, g.floor.exit);
   assert.ok(g.won);
 });
@@ -154,6 +156,77 @@ test('view shows ? exactly for forgotten rooms, and never a forgotten exit or do
 test('unvisited rooms stay blank', function () {
   var g = CW.newGame(5);
   assert.strictEqual(CW.renderView(g).replace(/[\s@\-|]/g, ''), '');
+});
+
+function walkTo(g, room) {
+  bfsPath(g.floor, g.pos, room).forEach(function (d) { CW.move(g, d); });
+}
+
+test('item placement is deterministic per seed', function () {
+  assert.deepStrictEqual(CW.newGame(7).items, CW.newGame(7).items);
+  assert.notDeepStrictEqual(CW.newGame(7).items, CW.newGame(8).items);
+});
+
+test('every floor has exactly one reachable key, none at start, key not at exit', function () {
+  for (var s = 0; s < 200; s++) {
+    var g = CW.newGame(s, { width: 3 + (s % 5), height: 2 + (s % 4) });
+    var keys = g.items.filter(function (i) { return i.kind === 'key'; });
+    assert.strictEqual(keys.length, 1, 'seed ' + s);
+    assert.ok(keys[0].room !== g.floor.start && keys[0].room !== g.floor.exit);
+    assert.ok(CW.distances(g.floor.rooms, g.floor.start)[keys[0].room] > 0);
+    var rooms = g.items.map(function (i) { return i.room; });
+    assert.strictEqual(new Set(rooms).size, rooms.length, 'one item per room');
+    assert.ok(g.items.every(function (i) { return i.room !== g.floor.start; }));
+  }
+});
+
+test('the exit stays locked until you hold the key', function () {
+  var g = CW.newGame(5);
+  var path = bfsPath(g.floor, g.pos, g.floor.exit);
+  var last = path.pop();
+  // place the player beside the exit without going through the lock
+  var d = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[last];
+  var ex = g.floor.rooms[g.floor.exit];
+  g.pos = (ex.y - d[1]) * g.floor.width + (ex.x - d[0]);
+  var tokens = g.tokens;
+  var res = CW.move(g, last);
+  assert.deepStrictEqual([res.moved, res.reason, g.tokens, g.won], [false, 'locked', tokens, false]);
+  g.hasKey = true;
+  assert.ok(CW.move(g, last).moved);
+  assert.ok(g.won);
+});
+
+test('picking up notes a room-tied inventory entry, once', function () {
+  var g = CW.newGame(5);
+  var it = g.items[1];
+  walkTo(g, it.room);
+  var inv = CW.inventory(g);
+  assert.ok(inv.some(function (e) { return e.label === it.label && e.room === it.room; }));
+  var n = g.inventory.length;
+  CW.pickUp(g);
+  assert.strictEqual(g.inventory.length, n);
+});
+
+test('inventory entries vanish when their room leaves the window, and return when revisited', function () {
+  var g = lineGame(20, 3);
+  g.items = [{ kind: 'note', label: 'door code 123', room: 2, taken: false }];
+  CW.move(g, 'e'); CW.move(g, 'e');
+  assert.strictEqual(CW.inventory(g).length, 1);
+  CW.move(g, 'e'); CW.move(g, 'e'); CW.move(g, 'e');
+  assert.strictEqual(CW.inventory(g).length, 0);
+  assert.strictEqual(g.inventory.length, 1);
+  CW.move(g, 'w'); CW.move(g, 'w'); CW.move(g, 'w');
+  assert.strictEqual(CW.inventory(g).length, 1);
+});
+
+test('a noted room shows its glyph while remembered, not once forgotten', function () {
+  var g = lineGame(20, 3);
+  g.items = [{ kind: 'coin', label: 'coin', room: 1, taken: false }];
+  CW.move(g, 'e');
+  CW.move(g, 'e');
+  assert.ok(CW.renderView(g).indexOf('$') !== -1);
+  CW.move(g, 'e'); CW.move(g, 'e');
+  assert.ok(CW.renderView(g).indexOf('$') === -1);
 });
 
 console.log(passed + ' tests passed');

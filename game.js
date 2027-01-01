@@ -2,6 +2,7 @@
 (function () {
   var screen = document.getElementById('screen');
   var log = document.getElementById('log');
+  var inv = document.getElementById('inv');
   var hud = document.getElementById('hud');
   var params = new URLSearchParams(location.search);
   var seed = parseInt(params.get('seed'), 10);
@@ -29,8 +30,17 @@
       } else if (part) screen.appendChild(document.createTextNode(part));
     });
     var held = Object.keys(CW.remembered(state)).length;
+    inv.textContent = 'notes in window: ' + (CW.inventory(state).map(function (e) {
+      return '[' + CW.ITEM_GLYPH[e.kind] + '] ' + e.label;
+    }).join('  ') || 'none');
     hud.textContent = 'floor 1 | tokens ' + state.tokens + ' | turn ' + state.turns +
       ' | window ' + held + '/' + state.windowSize + ' rooms | forgotten ' + CW.forgotten(state).length;
+  }
+  function pickupText(got) {
+    return got.map(function (it) {
+      var lines = CWData.PICKUP[it.kind];
+      return ' ' + lines[state.turns % lines.length].replace('%l', it.label);
+    }).join('');
   }
   function say(text) { log.textContent = text; }
 
@@ -38,9 +48,10 @@
     if (state.won) return;
     var before = CW.forgotten(state).length;
     var res = CW.move(state, dir);
+    if (!res.moved && res.reason === 'locked') { say(CWData.LOCKED[state.turns % CWData.LOCKED.length]); return; }
     if (!res.moved) { say(WALL[wallN++ % WALL.length]); return; }
     say(STEP[state.turns % STEP.length].replace('%d', NAMES[dir]) + ' (+' + res.cost + ' tokens)' +
-      (state.won ? ' Found the exit. I planned this.' : '') +
+      pickupText(res.got) + (state.won ? ' Found the exit. I planned this.' : '') +
       (CW.forgotten(state).length > before ? ' ' + FORGET[state.turns % FORGET.length] : ''));
     draw();
   }

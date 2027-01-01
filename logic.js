@@ -141,6 +141,55 @@
     return 20 + Math.floor(rng((seed * 131 + id * 7919) >>> 0)() * 40);
   }
 
+  // ---- Items: a key, notes, coins, a task fragment ----
+
+  var ITEM_GLYPH = { key: 'k', note: 'n', coin: '$', fragment: 'f' };
+  var COLOURS = ['red', 'blue', 'green', 'grey', 'violet'];
+
+  // Scatter items over rooms other than the start (deterministic per seed).
+  // Exactly one key, never in the exit room; every room is reachable, so the key is too.
+  function placeItems(seed, floor) {
+    var rand = rng((seed * 2654435761 + 17) >>> 0);
+    var pool = floor.rooms.filter(function (r) { return r.id !== floor.start; }).map(function (r) { return r.id; });
+    shuffle(pool, rand);
+    var kinds = ['key', 'note', 'note', 'coin', 'coin', 'coin', 'fragment'];
+    var items = [];
+    kinds.forEach(function (kind) {
+      var idx = 0;
+      if (kind === 'key') while (pool[idx] === floor.exit && idx < pool.length - 1) idx++;
+      var room = pool.splice(idx, 1)[0];
+      if (room === undefined) return;
+      var label;
+      if (kind === 'key') label = COLOURS[Math.floor(rand() * COLOURS.length)] + ' key';
+      else if (kind === 'note') label = 'door code ' + (100 + Math.floor(rand() * 900));
+      else if (kind === 'coin') label = 'coin';
+      else label = 'task fragment ' + (1 + Math.floor(rand() * 9));
+      items.push({ kind: kind, label: label, room: room, taken: false });
+    });
+    return items;
+  }
+
+  // The inventory you can still read: entries whose room is in the window.
+  function inventory(state) {
+    var inWindow = remembered(state);
+    return state.inventory.filter(function (e) { return inWindow[e.room]; });
+  }
+
+  // Pick up whatever lies in the current room. Returns the items taken.
+  function pickUp(state) {
+    var got = [];
+    state.items.forEach(function (it) {
+      if (!it.taken && it.room === state.pos) {
+        it.taken = true;
+        state.inventory.push({ kind: it.kind, label: it.label, room: it.room });
+        if (it.kind === 'key') state.hasKey = true;
+        if (it.kind === 'coin') state.coins++;
+        got.push(it);
+      }
+    });
+    return got;
+  }
+
   function newGame(seed, opts) {
     opts = opts || {};
     var floor = generateFloor(seed, opts);
@@ -152,6 +201,10 @@
       turns: 0,
       history: [floor.start], // every room entered, oldest first
       windowSize: opts.windowSize || 12,
+      items: placeItems(seed, floor),
+      inventory: [],
+      hasKey: false,
+      coins: 0,
       won: false
     };
   }
@@ -162,13 +215,14 @@
     var room = state.floor.rooms[state.pos];
     if (!d || !room.doors[dir]) return { moved: false, reason: 'wall', cost: 0 };
     var id = (room.y + d.dy) * state.floor.width + (room.x + d.dx);
+    if (id === state.floor.exit && !state.hasKey) return { moved: false, reason: 'locked', cost: 0 };
     var cost = roomCost(state.seed, id);
     state.pos = id;
     state.tokens += cost;
     state.turns++;
     state.history.push(id);
     if (id === state.floor.exit) state.won = true;
-    return { moved: true, id: id, cost: cost };
+    return { moved: true, id: id, cost: cost, got: pickUp(state) };
   }
 
   // Rooms currently held in the context window: the last `windowSize` entries.
@@ -189,6 +243,16 @@
     return out.sort(function (a, b) { return a - b; });
   }
 
+  function itemGlyph(state, id) {
+    // A remembered room shows what you noted there (key beats the rest).
+    var best = '';
+    state.inventory.forEach(function (e) {
+      if (e.room === id && (!best || e.kind === 'key')) best = e.kind;
+    });
+    return best ? ITEM_GLYPH[best] : '';
+    return '';
+  }
+
   // What the agent sees: '@' here, '>' a remembered exit, '#' a remembered
   // room with its doors, '?' a room it knows it visited but not what it held,
   // blank for rooms never entered.
@@ -204,7 +268,7 @@
         var r = floor.rooms[y * floor.width + x];
         var ch = ' ';
         if (r.id === state.pos) ch = '@';
-        else if (inWindow[r.id]) ch = r.id === floor.exit ? '>' : '#';
+        else if (inWindow[r.id]) ch = r.id === floor.exit ? '>' : itemGlyph(state, r.id) || '#';
         else if (been[r.id]) ch = '?';
         var known = inWindow[r.id];
         row += ch + (known && r.doors.e ? '-' : ' ');
@@ -217,7 +281,8 @@
   }
 
   var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
-    roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView };
+    roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
+    placeItems: placeItems, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);
