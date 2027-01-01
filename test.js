@@ -229,4 +229,44 @@ test('a noted room shows its glyph while remembered, not once forgotten', functi
   assert.ok(CW.renderView(g).indexOf('$') === -1);
 });
 
+test('memory slots start empty and a write stores the entry text and costs tokens only', function () {
+  var g = lineGame(20, 12);
+  g.items = [{ kind: 'note', label: 'door code 417', room: 1, taken: false }];
+  CW.move(g, 'e');
+  assert.deepStrictEqual(g.memory, [null, null, null]);
+  var tokens = g.tokens, turns = g.turns;
+  var res = CW.writeMemory(g, 1, 0);
+  assert.deepStrictEqual([res.written, res.overwrote], [true, false]);
+  assert.strictEqual(g.memory[1], 'door code 417');
+  assert.strictEqual(g.tokens, tokens + CW.WRITE_COST);
+  assert.strictEqual(g.turns, turns);
+});
+
+test('overwriting a slot costs a turn and tokens', function () {
+  var g = lineGame(20, 12);
+  g.items = [{ kind: 'note', label: 'door code 417', room: 1, taken: false }, { kind: 'coin', label: 'coin', room: 2, taken: false }];
+  CW.move(g, 'e'); CW.move(g, 'e');
+  CW.writeMemory(g, 0, 0);
+  var tokens = g.tokens, turns = g.turns;
+  var res = CW.writeMemory(g, 0, 1);
+  assert.ok(res.overwrote);
+  assert.strictEqual(g.memory[0], 'coin');
+  assert.strictEqual(g.turns, turns + 1);
+  assert.strictEqual(g.tokens, tokens + CW.WRITE_COST);
+});
+
+test('memory slots persist across forgetting; invalid writes change nothing', function () {
+  var g = lineGame(20, 3);
+  g.items = [{ kind: 'note', label: 'door code 417', room: 1, taken: false }];
+  CW.move(g, 'e');
+  CW.writeMemory(g, 2, 0);
+  for (var i = 0; i < 6; i++) CW.move(g, 'e');
+  assert.strictEqual(CW.inventory(g).length, 0);
+  assert.strictEqual(g.memory[2], 'door code 417');
+  var before = JSON.stringify(g);
+  assert.strictEqual(CW.writeMemory(g, 2, 0).written, false); // nothing readable to write
+  assert.strictEqual(CW.writeMemory(g, 5, 0).written, false);
+  assert.strictEqual(JSON.stringify(g), before);
+});
+
 console.log(passed + ' tests passed');

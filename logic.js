@@ -190,6 +190,23 @@
     return got;
   }
 
+  // ---- Memory file: 3 slots that survive forgetting ----
+
+  var MEMORY_SLOTS = 3;
+  var WRITE_COST = 12;
+
+  // Write the inventory entry `entry` (index into CW.inventory(state), i.e. what you can
+  // still read) into slot 0..2. Overwriting a used slot costs a turn as well as tokens.
+  function writeMemory(state, slot, entry) {
+    var list = inventory(state);
+    if (!(slot >= 0 && slot < MEMORY_SLOTS) || !list[entry]) return { written: false, reason: 'nothing' };
+    var overwrote = state.memory[slot] !== null;
+    state.memory[slot] = list[entry].label;
+    state.tokens += WRITE_COST;
+    if (overwrote) state.turns++;
+    return { written: true, overwrote: overwrote, cost: WRITE_COST, text: state.memory[slot] };
+  }
+
   function newGame(seed, opts) {
     opts = opts || {};
     var floor = generateFloor(seed, opts);
@@ -204,6 +221,7 @@
       items: placeItems(seed, floor),
       inventory: [],
       hasKey: false,
+      memory: [null, null, null],
       coins: 0,
       won: false
     };
@@ -282,7 +300,7 @@
 
   var api = { rng: rng, generateFloor: generateFloor, distances: distances, isConnected: isConnected, renderFloor: renderFloor,
     roomCost: roomCost, newGame: newGame, move: move, remembered: remembered, forgotten: forgotten, renderView: renderView,
-    placeItems: placeItems, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH };
+    placeItems: placeItems, writeMemory: writeMemory, MEMORY_SLOTS: MEMORY_SLOTS, WRITE_COST: WRITE_COST, inventory: inventory, pickUp: pickUp, ITEM_GLYPH: ITEM_GLYPH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CW = api;
 })(typeof window !== 'undefined' ? window : this);
